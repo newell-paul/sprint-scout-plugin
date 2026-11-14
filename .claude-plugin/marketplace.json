@@ -1,0 +1,15 @@
+{
+  "name": "sprint-scout-plugin",
+  "description": "SprintScout plugins for planning cycling segment attempts around the wind.",
+  "owner": {
+    "name": "Paul Newell",
+    "url": "https://github.com/newell-paul"
+  },
+  "plugins": [
+    {
+      "name": "sprint-scout",
+      "source": "./",
+      "description": "Wind dashboards for your own Strava segments, built on SprintScout's wind maths."
+    }
+  ]
+}

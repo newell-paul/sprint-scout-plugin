@@ -1,0 +1,23 @@
+{
+  "name": "sprint-scout-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Claude Code plugin: wind dashboards for your Strava segments, built on SprintScout's wind maths.",
+  "license": "MIT",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@turf/bearing": "7.4.0",
+    "@turf/destination": "7.4.0",
+    "@turf/distance": "7.4.0",
+    "@types/node": "24.10.1",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
+  }
+}

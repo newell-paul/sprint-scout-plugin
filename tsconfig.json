@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@scout/analysis": ["./vendor/sprint-scout/packages/analysis/src/index.ts"],
+      "@scout/analysis/*": ["./vendor/sprint-scout/packages/analysis/src/*"],
+      "@scout/application/*": ["./vendor/sprint-scout/packages/application/src/*"],
+      "@scout/contracts": ["./vendor/sprint-scout/packages/contracts/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

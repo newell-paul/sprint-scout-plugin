@@ -1,0 +1,14 @@
+{
+  "name": "sprint-scout",
+  "displayName": "SprintScout",
+  "version": "0.1.0",
+  "description": "Wind dashboards for your own Strava segments: 48 hours of Open-Meteo wind, an OpenStreetMap map and SprintScout's ride cockpit, published as a private Claude artifact.",
+  "author": {
+    "name": "Paul Newell",
+    "url": "https://github.com/newell-paul"
+  },
+  "homepage": "https://github.com/newell-paul/sprint-scout-plugin",
+  "repository": "https://github.com/newell-paul/sprint-scout-plugin",
+  "license": "MIT",
+  "keywords": ["cycling", "strava", "wind", "open-meteo", "dashboard"]
+}

@@ -1,0 +1,24 @@
+version: 2
+updates:
+  # Minor and patch updates arrive as one pull request; each major update
+  # arrives on its own, so one breaking upgrade never holds back the rest.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Security fixes Dependabot can make arrive together.
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      dependencies:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

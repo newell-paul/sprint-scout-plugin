@@ -1,0 +1,5 @@
+node_modules/
+*.segments.json
+*.streams.json
+dashboard*.html
+.DS_Store

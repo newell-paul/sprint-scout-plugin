@@ -1,0 +1,700 @@
+<title>SprintScout Wind Window</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400..700&display=swap">
+<style>
+/* SprintScout's Aero Stealth palette, one dark theme by design: the board on top,
+   then the chosen segment's map beside the ride cockpit, then the 48-hour strip. */
+:root {
+  --bg: #1e2a3a;
+  --surface: #263345;
+  --raised: #2e3d52;
+  --ink: #ffffff;
+  --muted: #a5b4c8;
+  --border: rgba(148, 163, 184, 0.28);
+  --accent: #fc8b8b;
+  --data: #2dd4bf;
+  --wind: #38bdf8;
+  --route: #f97316;
+  --gain: #2dd4bf;
+  --loss: #fb923c;
+  --amber: #fbbf24;
+  --gain-soft: rgba(45, 212, 191, 0.14);
+  --loss-soft: rgba(251, 146, 60, 0.14);
+  --night: rgba(59, 130, 246, 0.12);
+  --map-bg: #1e2a3a;
+  --map-green: #1f3836;
+  --map-water: #173552;
+  --map-water-line: #2b5a85;
+  --map-road: #3d4e66;
+  --map-road-major: #5b6f8c;
+  --map-path: #4a5b72;
+  --focus: #38bdf8;
+  --panel-bg: rgba(41, 54, 72, 0.85);
+  --panel-line: rgba(45, 212, 191, 0.22);
+  --panel-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--ink);
+  background:
+    radial-gradient(900px 520px at 8% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+    var(--bg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  font-synthesis: none;
+}
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 16px;
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a { color: var(--data); text-underline-offset: 3px; }
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--panel-shadow);
+  padding: 14px;
+  min-width: 0;
+}
+.panel h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* masthead */
+.mast { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
+.brand small { color: var(--muted); font-size: 13px; }
+/* The planner's logo, same mark, sizes and lean (apps/web/app/globals.css). */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--ink);
+  transform: skewX(-12deg);
+  transform-origin: left bottom;
+}
+.logo-mark { display: block; width: 52px; height: 52px; filter: drop-shadow(0 0 6px rgba(45, 212, 191, 0.45)); }
+.logo-word { font-family: var(--font-body); font-weight: 800; font-size: 42px; line-height: 1; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+.logo-word-accent { margin-left: 0.09em; font-weight: 700; color: var(--data); }
+@media (max-width: 600px) {
+  .logo { gap: 10px; }
+  .logo-mark { width: 40px; height: 40px; }
+  .logo-word { font-size: 32px; }
+}
+.units { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: rgba(15, 23, 42, 0.35); }
+.units button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); }
+.units button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.6); }
+.retrieved { color: var(--muted); font-size: 12px; flex-basis: 100%; margin: 0; }
+
+/* board */
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; }
+.board-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(80px, 140px);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.board button:hover { border-color: rgba(45, 212, 191, 0.55); }
+.board button[aria-pressed="true"] { border-color: var(--data); background: var(--raised); }
+.rank { color: var(--muted); font-family: var(--font-mono); }
+.seg-name { font-weight: 600; overflow-wrap: anywhere; }
+.seg-name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.board-when { color: var(--muted); font-size: 12px; }
+.board-when strong { display: block; color: var(--ink); font-weight: 600; font-size: 13px; }
+.chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.chip.gain { color: var(--gain); background: var(--gain-soft); }
+.chip.loss { color: var(--loss); background: var(--loss-soft); }
+.chip.flat { color: var(--muted); background: rgba(148, 163, 184, 0.12); }
+.spark { width: 100%; height: 30px; display: block; }
+
+/* detail */
+.headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.headline h2 { font-size: 20px; letter-spacing: -0.01em; text-transform: none; color: var(--ink); font-weight: 700; }
+.headline p { margin: 0; color: var(--muted); }
+.strava-link { color: #fc5200; font-weight: 700; text-decoration: underline; }
+.detail { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+.map-wrap { position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--panel-line); background: var(--map-bg); aspect-ratio: 4 / 3; max-width: 100%; }
+#map { display: block; width: 100%; height: 100%; }
+.credit { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: rgba(15, 23, 42, 0.7); color: var(--muted); font-size: 10px; }
+.map-key { position: absolute; left: 8px; top: 8px; display: flex; gap: 10px; padding: 4px 8px; border-radius: 8px; background: rgba(15, 23, 42, 0.7); color: var(--muted); font-size: 11px; }
+.map-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.streak { stroke: var(--wind); stroke-linecap: round; opacity: 0; animation: drift var(--dur) linear infinite; animation-delay: var(--delay); }
+@keyframes drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 0.55; }
+  80% { opacity: 0.55; }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .streak { animation: none; opacity: 0.4; } }
+
+.cockpit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; }
+.instrument { text-align: center; min-width: 0; }
+.instrument svg { width: 100%; max-width: 230px; display: block; margin: 0 auto; overflow: visible; }
+.instrument svg text { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+.readout { display: block; font-family: var(--font-mono); font-size: 24px; font-weight: 700; margin-top: -6px; font-variant-numeric: tabular-nums; }
+.caption { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.time-card { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.time-card .big { font-family: var(--font-mono); font-size: 28px; font-weight: 700; }
+.facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.facts div { padding: 8px 10px; border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.3); }
+.facts dt { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.facts dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; }
+.pill.tail { color: var(--gain); border-color: rgba(45, 212, 191, 0.5); }
+.pill.head { color: var(--loss); border-color: rgba(251, 146, 60, 0.5); }
+.pill.cross { color: var(--amber); border-color: rgba(251, 191, 36, 0.5); }
+
+/* timeline */
+.strip-wrap { overflow-x: auto; }
+#strip { display: block; width: 100%; min-width: 640px; height: auto; }
+#strip text { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+.hour-hit { fill: transparent; cursor: pointer; }
+.slider { width: 100%; margin: 10px 0 0; accent-color: var(--data); min-height: 32px; }
+.strip-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+.strip-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+#elev { display: block; width: 100%; height: auto; aspect-ratio: 600 / 90; max-width: 100%; }
+.elev-line { fill: none; stroke: var(--data); stroke-width: 2; }
+.elev-fill { fill: var(--gain-soft); }
+.panel p.small { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+
+footer { color: var(--muted); font-size: 12px; display: grid; gap: 4px; }
+footer p { margin: 0; max-width: 90ch; }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+
+@media (max-width: 520px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .board button { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .board-when, .spark { display: none; }
+}
+@media (max-width: 340px) {
+  .cockpit { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="page" id="app">
+  <header class="mast">
+    <div class="brand">
+      <h1 class="logo">
+        <svg class="logo-mark" viewBox="0 0 32 32" width="52" height="52" aria-hidden="true">
+          <defs>
+            <linearGradient id="logo-chevron" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2dd4bf"/>
+              <stop offset="1" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+          <path d="M3 24C7 9 21 1.5 29 5.5C31.5 7 30.5 9.5 27.5 11.5" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round"/>
+          <g stroke="#2dd4bf" stroke-width="1.6" stroke-linecap="round" opacity="0.55">
+            <path d="M1.5 12.5h4"/>
+            <path d="M0.5 16h5"/>
+            <path d="M1.5 19.5h4"/>
+          </g>
+          <g fill="url(#logo-chevron)" stroke="#5eead4" stroke-width="0.6" stroke-linejoin="round">
+            <path d="M5.5 5.5h5.5l10.5 10.5-10.5 10.5H5.5l10.5-10.5z"/>
+            <path d="M14.5 5.5h5.5l10.5 10.5-10.5 10.5h-5.5l10.5-10.5z"/>
+          </g>
+        </svg>
+        <span class="logo-word">Sprint<span class="logo-word-accent">Scout</span></span>
+      </h1>
+    </div>
+    <div class="units" role="group" aria-label="Speed unit">
+      <button type="button" id="unit-kmh" data-unit="kmh" aria-pressed="true">km/h</button>
+      <button type="button" id="unit-mph" data-unit="mph" aria-pressed="false">mph</button>
+    </div>
+    <p class="retrieved" id="retrieved"></p>
+  </header>
+
+  <section class="panel" aria-labelledby="board-title">
+    <div class="board-head">
+      <h2 id="board-title">Your segments, best hour first</h2>
+      <p>Time gained at each segment's best hour in the next 48 hours, against still air.</p>
+    </div>
+    <ol class="board" id="board"></ol>
+  </section>
+
+  <section class="panel" aria-labelledby="seg-title">
+    <div class="headline">
+      <h2 id="seg-title"></h2>
+      <p id="seg-sub"></p>
+      <a id="seg-strava" class="strava-link" target="_blank" rel="noopener" hidden>View on Strava</a>
+    </div>
+  </section>
+
+  <div class="detail">
+    <div class="map-wrap">
+      <svg id="map" role="img" aria-labelledby="map-label"><title id="map-label">Segment map</title></svg>
+      <div class="map-key" aria-hidden="true"><span><i style="background: var(--route)"></i>Segment</span><span><i style="background: var(--wind)"></i>Wind</span></div>
+      <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+    </div>
+    <section class="panel cockpit" aria-labelledby="cockpit-title">
+      <h2 id="cockpit-title" style="grid-column: 1 / -1">Ride cockpit · <span id="cockpit-hour" class="mono"></span></h2>
+      <div class="time-card" id="time-card"></div>
+      <div class="instrument">
+        <svg id="dial" viewBox="0 0 220 170" role="img" aria-labelledby="dial-label"><title id="dial-label">Estimated speed</title></svg>
+        <span class="readout" id="dial-readout"></span>
+        <span class="caption" id="dial-caption"></span>
+      </div>
+      <div class="instrument">
+        <svg id="compass" viewBox="0 0 170 170" role="img" aria-labelledby="compass-label"><title id="compass-label">Wind direction</title></svg>
+        <span class="readout" id="compass-readout"></span>
+        <span class="caption" id="compass-caption"></span>
+      </div>
+      <dl class="facts" id="facts"></dl>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="strip-title">
+    <h2 id="strip-title">Next 48 hours</h2>
+    <div class="strip-wrap"><svg id="strip" viewBox="0 0 980 170" aria-hidden="true"></svg></div>
+    <label for="hour" class="caption" style="margin-top: 8px">Hour</label>
+    <input class="slider" type="range" id="hour" min="0" max="47" step="1" value="0">
+    <p class="strip-legend"><span><i style="background: var(--gain)"></i>Faster than still air</span><span><i style="background: var(--loss)"></i>Slower</span><span><i style="background: rgba(59,130,246,.35)"></i>Night</span><span><i style="background: none; border: 1px dashed var(--muted)"></i>Rain chance (line)</span></p>
+  </section>
+
+  <section class="panel" id="elev-panel" aria-labelledby="elev-title" hidden>
+    <h2 id="elev-title">Elevation</h2>
+    <svg id="elev" viewBox="0 0 600 90" role="img" aria-labelledby="elev-label"><title id="elev-label">Elevation profile</title></svg>
+    <p class="small" id="elev-caption"></p>
+  </section>
+
+  <footer>
+    <p id="model-note"></p>
+    <p>Wind from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), one point forecast at each segment's start. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Segment shapes come from your own Strava rides and stay in this private page.</p>
+    <p>Built by the sprint-scout plugin on <a href="https://github.com/newell-paul/sprint-scout" target="_blank" rel="noopener">SprintScout</a>'s wind maths. Ask Claude to rebuild it for a fresh forecast.</p>
+    <p>Strava is a trademark of Strava, Inc. SprintScout is not affiliated with or endorsed by Strava.</p>
+  </footer>
+</div>
+
+<script>
+const DATA = /*__SCOUT_DATA__*/null;
+(() => {
+  const app = document.getElementById("app");
+  if (!DATA || !DATA.segments || DATA.segments.length === 0) {
+    app.innerHTML = '<p class="empty">No segments in this dashboard yet. Ask Claude to build it from your Strava segments.</p>';
+    return;
+  }
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (id) => document.getElementById(id);
+  const svgEl = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const store = {
+    get(k) { try { return localStorage.getItem("scout." + k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem("scout." + k, v); } catch {} },
+  };
+  const tz = DATA.timeZone;
+  const fmtHour = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const fmtDay = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" });
+  const fmtHH = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" });
+  const fmtStamp = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const when = (iso) => fmtHour.format(new Date(iso));
+  const hourOf = (iso) => Number(fmtHH.format(new Date(iso)));
+  const points16 = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+  const point = (deg) => points16[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+  const dur = (s) => {
+    if (s == null) return "–";
+    if (s < 60) return s.toFixed(1) + " s";
+    const m = Math.floor(s / 60);
+    return m + ":" + (s - m * 60).toFixed(1).padStart(4, "0");
+  };
+  const deltaText = (d) => d == null ? "–" : Math.abs(d) < 0.05 ? "±0.0 s" : (d < 0 ? "−" : "+") + Math.abs(d).toFixed(1) + " s";
+  const deltaClass = (d) => d == null || Math.abs(d) < 0.05 ? "flat" : d < 0 ? "gain" : "loss";
+  const deltaWords = (d) => d == null ? "no estimate" : Math.abs(d) < 0.05 ? "the same as still air" : Math.abs(d).toFixed(1) + " s " + (d < 0 ? "faster" : "slower") + " than still air";
+
+  let unit = store.get("unit") === "mph" ? "mph" : "kmh";
+  const speed = (mps, dp = 1) => mps == null ? "–" : (unit === "mph" ? mps * 2.236936 : mps * 3.6).toFixed(dp);
+  const unitLabel = () => unit === "mph" ? "mph" : "km/h";
+
+  const best = (seg) => {
+    let b = -1;
+    seg.hours.forEach((h, i) => { if (h.deltaS != null && (b < 0 || h.deltaS < seg.hours[b].deltaS)) b = i; });
+    return b;
+  };
+  const order = DATA.segments.map((s, i) => ({ i, b: best(s) }))
+    .sort((a, b) => (DATA.segments[a.i].hours[a.b]?.deltaS ?? 1e9) - (DATA.segments[b.i].hours[b.b]?.deltaS ?? 1e9) || a.i - b.i);
+  let seg = order[0].i;
+  let hour = Math.max(0, best(DATA.segments[seg]));
+
+  $("retrieved").textContent = "Forecast retrieved " + fmtStamp.format(new Date(DATA.segments[0].retrievedAt)) + " (" + tz + "). Times are in " + tz + ".";
+  $("model-note").textContent = "Estimates use " + DATA.model + " for a " + (DATA.rider.reference ? "reference rider" : "rider") + " doing " + DATA.rider.calmSpeedKmh + " km/h in still air. They show what the wind does, not a prediction of your time.";
+
+  // ---------- board ----------
+  function renderBoard() {
+    const ol = $("board");
+    ol.replaceChildren();
+    order.forEach(({ i, b }, rank) => {
+      const s = DATA.segments[i];
+      const h = s.hours[b];
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "seg-" + i;
+      btn.setAttribute("aria-pressed", String(i === seg));
+      btn.innerHTML =
+        '<span class="rank">' + (rank + 1) + '</span>' +
+        '<span class="seg-name"></span>' +
+        '<span class="board-when">Best hour<strong>' + (h ? when(h.at) : "–") + '</strong></span>' +
+        '<span class="chip ' + deltaClass(h?.deltaS) + '">' + deltaText(h?.deltaS) + '</span>';
+      const name = btn.querySelector(".seg-name");
+      name.textContent = s.name;
+      const small = document.createElement("small");
+      small.textContent = (s.lengthM / 1000).toFixed(2) + " km" + (h ? " · " + h.wind : "");
+      name.appendChild(small);
+      btn.appendChild(spark(s, b));
+      btn.setAttribute("aria-label", s.name + ", best at " + (h ? when(h.at) : "no hour") + ", " + deltaWords(h?.deltaS));
+      btn.addEventListener("click", () => { seg = i; hour = Math.max(0, best(s)); render(); });
+      li.appendChild(btn);
+      ol.appendChild(li);
+    });
+  }
+  function spark(s, b) {
+    const svg = svgEl("svg", { class: "spark", viewBox: "0 0 140 30", preserveAspectRatio: "none", "aria-hidden": "true" });
+    const ds = s.hours.map((h) => h.deltaS);
+    const max = Math.max(0.5, ...ds.filter((d) => d != null).map(Math.abs));
+    const y = (d) => 15 + (d / max) * 13;
+    svgEl("line", { x1: 0, x2: 140, y1: 15, y2: 15, stroke: "rgba(148,163,184,.3)", "stroke-width": 1 }, svg);
+    const pts = ds.map((d, i) => d == null ? null : [i * (140 / 47), y(d)]).filter(Boolean);
+    if (pts.length > 1) {
+      svgEl("path", { d: "M" + pts[0][0] + " 15 L" + pts.map((p) => p.join(" ")).join(" L") + " L" + pts[pts.length - 1][0] + " 15 Z", fill: "rgba(45,212,191,.12)" }, svg);
+      svgEl("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "var(--data)", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }, svg);
+    }
+    if (b >= 0 && ds[b] != null) svgEl("circle", { cx: b * (140 / 47), cy: y(ds[b]), r: 2.6, fill: "var(--ink)" }, svg);
+    return svg;
+  }
+
+  // ---------- map ----------
+  const lon2x = (lon, z) => ((lon + 180) / 360) * 2 ** z;
+  const lat2y = (lat, z) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z; };
+  function renderMap(s, h) {
+    const svg = $("map");
+    const title = $("map-label");
+    svg.replaceChildren(title);
+    const M = s.map;
+    const z = 16;
+    const ox = Math.floor(Math.min(...s.points.map((p) => lon2x(p[0], z)))) - 1;
+    const oy = Math.floor(Math.min(...s.points.map((p) => lat2y(p[1], z)))) - 1;
+    const project = (lon, lat) => [(lon2x(lon, z) - ox) * 256, (lat2y(lat, z) - oy) * 256];
+    const px = s.points.map(([lon, lat]) => project(lon, lat));
+    const xs = px.map((p) => p[0]), ys = px.map((p) => p[1]);
+    let minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const pad = Math.max(50, 0.22 * Math.max(maxX - minX, maxY - minY));
+    minX -= pad; maxX += pad; minY -= pad; maxY += pad;
+    // Fit a 4:3 box around the route.
+    let w = maxX - minX, hgt = maxY - minY;
+    if (w / hgt < 4 / 3) { const nw = hgt * 4 / 3; minX -= (nw - w) / 2; w = nw; } else { const nh = w * 3 / 4; minY -= (nh - hgt) / 2; hgt = nh; }
+    svg.setAttribute("viewBox", [minX, minY, w, hgt].map((n) => n.toFixed(1)).join(" "));
+    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    svgEl("rect", { x: minX - 1000, y: minY - 1000, width: w + 2000, height: hgt + 2000, fill: "var(--map-bg)" }, svg);
+    if (M) {
+      const pathOf = (flat, close) => {
+        let d = "";
+        for (let k = 0; k < flat.length; k += 2) {
+          const [x, y] = project(flat[k], flat[k + 1]);
+          d += (k ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+        }
+        return close ? d + "Z" : d;
+      };
+      const g = svgEl("g", { "aria-hidden": "true" }, svg);
+      const area = (polys, fill) => {
+        // One path per polygon, so overlapping areas don't cut holes in each other.
+        for (const rings of polys) svgEl("path", { d: rings.map((r) => pathOf(r, true)).join(""), fill, "fill-rule": "evenodd" }, g);
+      };
+      const lines = (list, attrs) => {
+        if (list.length) svgEl("path", { d: list.map((l) => pathOf(l, false)).join(""), fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", ...attrs }, g);
+      };
+      area(M.areas.green, "var(--map-green)");
+      area(M.areas.water, "var(--map-water)");
+      lines(M.lines.waterway, { stroke: "var(--map-water-line)", "stroke-width": 1.5 });
+      lines(M.lines.path, { stroke: "var(--map-path)", "stroke-width": 1, "stroke-dasharray": "3 3" });
+      lines(M.lines.rail, { stroke: "var(--map-path)", "stroke-width": 1.2, "stroke-dasharray": "6 3" });
+      lines(M.lines.minor, { stroke: "var(--map-road)", "stroke-width": 1.6 });
+      lines(M.lines.major, { stroke: "var(--map-road-major)", "stroke-width": 3 });
+    } else {
+      const grid = svgEl("g", { stroke: "rgba(148,163,184,.12)", "stroke-width": 1 }, svg);
+      for (let x = Math.floor(minX / 64) * 64; x < maxX; x += 64) svgEl("line", { x1: x, x2: x, y1: minY, y2: minY + hgt }, grid);
+      for (let y = Math.floor(minY / 64) * 64; y < minY + hgt; y += 64) svgEl("line", { x1: minX, x2: minX + w, y1: y, y2: y }, grid);
+    }
+    // Wind streaks drift where the wind blows; their speed is illustrative.
+    if (h && h.speedMps != null && h.fromDegrees != null) {
+      const flow = ((h.fromDegrees + 180) * Math.PI) / 180;
+      const vx = Math.sin(flow), vy = -Math.cos(flow);
+      const len = Math.min(w, hgt) * 0.09, travel = Math.min(w, hgt) * 0.35;
+      const g = svgEl("g", { "aria-hidden": "true" }, svg);
+      let seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const n = Math.round(10 + Math.min(30, h.speedMps * 3));
+      for (let k = 0; k < n; k++) {
+        const x = minX + rnd() * w - vx * travel / 2, y = minY + rnd() * hgt - vy * travel / 2;
+        const line = svgEl("line", { class: "streak", x1: x, y1: y, x2: x + vx * len, y2: y + vy * len, "stroke-width": Math.max(1.2, w / 380) }, g);
+        line.style.setProperty("--dx", (vx * travel).toFixed(1) + "px");
+        line.style.setProperty("--dy", (vy * travel).toFixed(1) + "px");
+        line.style.setProperty("--dur", Math.max(1.6, 9 / Math.max(1, h.speedMps)).toFixed(2) + "s");
+        line.style.setProperty("--delay", (-rnd() * 6).toFixed(2) + "s");
+      }
+    }
+    const sw = Math.max(3, w / 160);
+    const line = px.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
+    svgEl("polyline", { points: line, fill: "none", stroke: "var(--route)", "stroke-width": sw * 2.6, "stroke-opacity": 0.22, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    svgEl("polyline", { points: line, fill: "none", stroke: "var(--route)", "stroke-width": sw, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    // Chevrons at fixed gaps along the line, pointing start to finish.
+    const gap = Math.min(w, hgt) / 7;
+    let carry = gap / 2;
+    for (let k = 1; k < px.length; k++) {
+      const [ax, ay] = px[k - 1], [bx, by] = px[k];
+      const segLen = Math.hypot(bx - ax, by - ay);
+      if (segLen === 0) continue;
+      const ang = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+      let at = carry;
+      while (at <= segLen) {
+        const t = at / segLen;
+        svgEl("path", { d: "M-1 -1 L0.6 0 L-1 1", transform: "translate(" + (ax + (bx - ax) * t).toFixed(1) + " " + (ay + (by - ay) * t).toFixed(1) + ") rotate(" + ang.toFixed(1) + ") scale(" + (sw * 1.1).toFixed(2) + ")", fill: "none", stroke: "var(--ink)", "stroke-width": 0.45, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+        at += gap;
+      }
+      carry = at - segLen;
+    }
+    const dot = (p, fill) => svgEl("circle", { cx: p[0], cy: p[1], r: sw * 1.5, fill, stroke: "var(--bg)", "stroke-width": sw * 0.6 }, svg);
+    dot(px[0], "var(--data)");
+    dot(px[px.length - 1], "var(--ink)");
+    const dir = point(bearing(s.points[0], s.points[s.points.length - 1]));
+    title.textContent = "Map of " + s.name + ", ridden towards the " + dir + (h && h.fromDegrees != null ? ", wind from the " + point(h.fromDegrees) : "") + ". Teal dot is the start, white dot the finish.";
+  }
+  function bearing(a, b) {
+    const r = Math.PI / 180;
+    const y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
+    const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
+    return ((Math.atan2(y, x) / r) + 360) % 360;
+  }
+
+  // ---------- cockpit ----------
+  const polar = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
+  const arc = (cx, cy, r, a0, a1) => {
+    const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
+    return "M" + x0.toFixed(2) + " " + y0.toFixed(2) + " A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + x1.toFixed(2) + " " + y1.toFixed(2);
+  };
+  function renderCockpit(s, h) {
+    $("cockpit-hour").textContent = h ? when(h.at) : "";
+    const card = $("time-card");
+    const facts = $("facts");
+    const dial = $("dial"), compass = $("compass");
+    dial.replaceChildren($("dial-label"));
+    compass.replaceChildren($("compass-label"));
+    if (!h || h.windTimeS == null) {
+      card.innerHTML = '<span class="caption">No forecast for this hour.</span>';
+      facts.replaceChildren();
+      $("dial-readout").textContent = "–"; $("dial-caption").textContent = "";
+      $("compass-readout").textContent = "–"; $("compass-caption").textContent = "";
+      return;
+    }
+    card.innerHTML =
+      '<span class="caption" style="flex-basis:100%;margin:0">Estimated segment time</span>' +
+      '<span class="big">' + dur(h.windTimeS) + '</span>' +
+      '<span class="chip ' + deltaClass(h.deltaS) + '">' + deltaText(h.deltaS) + '</span>' +
+      '<span class="caption" style="margin:0">' + deltaWords(h.deltaS) + ' (' + dur(h.calmTimeS) + ')' +
+      (h.lowS != null ? ' · likely ' + dur(h.lowS) + '–' + dur(h.highS) : '') + '</span>';
+
+    // Speed dial: 240° sweep around the still-air speed.
+    const calm = s.lengthM / h.calmTimeS, est = s.lengthM / h.windTimeS;
+    const lo = calm * 0.7, hi = calm * 1.3;
+    const ang = (v) => 150 + 240 * Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+    svgEl("path", { d: arc(110, 105, 78, 150, 390), fill: "none", stroke: "var(--raised)", "stroke-width": 10, "stroke-linecap": "round" }, dial);
+    if (h.lowS != null) svgEl("path", { d: arc(110, 105, 78, ang(s.lengthM / h.highS), Math.max(ang(s.lengthM / h.highS) + 0.5, ang(s.lengthM / h.lowS))), fill: "none", stroke: "var(--wind)", "stroke-width": 16, opacity: 0.3 }, dial);
+    svgEl("path", { d: arc(110, 105, 78, 150, Math.max(150.5, ang(est))), fill: "none", stroke: est >= calm ? "var(--data)" : "var(--loss)", "stroke-width": 10, "stroke-linecap": "round", style: "filter: drop-shadow(0 0 6px rgba(45,212,191,.5))" }, dial);
+    const step = unit === "mph" ? 1 / 2.236936 * 2 : 2 / 3.6;
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
+      const [x0, y0] = polar(110, 105, 64, ang(v)), [x1, y1] = polar(110, 105, 70, ang(v));
+      svgEl("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "var(--muted)", "stroke-width": 1 }, dial);
+    }
+    for (const v of [lo, calm, hi]) {
+      const [tx, ty] = polar(110, 105, 50, ang(v));
+      const t = svgEl("text", { x: tx, y: ty + 4, "text-anchor": "middle" }, dial);
+      t.textContent = speed(v, 0);
+    }
+    const [bx, by] = polar(110, 105, 78, ang(calm));
+    svgEl("circle", { cx: bx, cy: by, r: 5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }, dial);
+    const [nx, ny] = polar(110, 105, 70, ang(est));
+    svgEl("line", { x1: 110, y1: 105, x2: nx, y2: ny, stroke: "var(--ink)", "stroke-width": 2, "stroke-linecap": "round" }, dial);
+    svgEl("circle", { cx: 110, cy: 105, r: 4.5, fill: "var(--ink)" }, dial);
+    $("dial-label").textContent = "Estimated average speed " + speed(est) + " " + unitLabel() + ", against " + speed(calm) + " in still air";
+    $("dial-readout").textContent = speed(est) + " " + unitLabel();
+    $("dial-caption").textContent = "Still air " + speed(calm) + " " + unitLabel() + " (ring)";
+
+    // Compass: route direction in orange, wind arrow pointing where it blows.
+    const cx = 85, cy = 85, R = 62;
+    svgEl("circle", { cx, cy, r: R, fill: "rgba(15,23,42,.35)", stroke: "var(--border)", "stroke-width": 1.5 }, compass);
+    for (let d = 0; d < 360; d += 30) {
+      const [x0, y0] = polar(cx, cy, R - (d % 90 ? 4 : 8), d - 90), [x1, y1] = polar(cx, cy, R, d - 90);
+      svgEl("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "var(--muted)", "stroke-width": d % 90 ? 1 : 1.6 }, compass);
+    }
+    [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(([l, d]) => {
+      const [x, y] = polar(cx, cy, R + 11, d - 90);
+      const t = svgEl("text", { x, y: y + 4, "text-anchor": "middle" }, compass);
+      t.textContent = l;
+    });
+    const rb = bearing(s.points[0], s.points[s.points.length - 1]);
+    const [r0x, r0y] = polar(cx, cy, R - 14, rb + 90), [r1x, r1y] = polar(cx, cy, R - 14, rb - 90);
+    svgEl("line", { x1: r0x, y1: r0y, x2: r1x, y2: r1y, stroke: "var(--route)", "stroke-width": 4, "stroke-linecap": "round", opacity: 0.85 }, compass);
+    svgEl("circle", { cx: r1x, cy: r1y, r: 4, fill: "var(--route)" }, compass);
+    if (h.fromDegrees != null) {
+      const flow = h.fromDegrees + 180;
+      const [w0x, w0y] = polar(cx, cy, R - 22, flow + 90), [w1x, w1y] = polar(cx, cy, R - 22, flow - 90);
+      svgEl("line", { x1: w0x, y1: w0y, x2: w1x, y2: w1y, stroke: "var(--wind)", "stroke-width": 3.5, "stroke-linecap": "round", "marker-end": "url(#compass-head)" }, compass);
+      const defs = svgEl("defs", {}, compass);
+      const m = svgEl("marker", { id: "compass-head", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto" }, defs);
+      svgEl("path", { d: "M0 0 L10 5 L0 10 Z", fill: "var(--wind)" }, m);
+    }
+    svgEl("circle", { cx, cy, r: 3.5, fill: "var(--ink)" }, compass);
+    $("compass-label").textContent = "Wind from the " + (h.fromDegrees != null ? point(h.fromDegrees) : "unknown direction") + " at " + speed(h.speedMps) + " " + unitLabel() + "; segment heads " + point(rb);
+    $("compass-readout").textContent = speed(h.speedMps) + " " + unitLabel();
+    $("compass-caption").textContent = "From " + (h.fromDegrees != null ? point(h.fromDegrees) + " " + Math.round(h.fromDegrees) + "°" : "–") + " · arrow shows where it blows";
+
+    const tone = /Tailwind/.test(h.wind) ? "tail" : /Headwind|Mixed/.test(h.wind) ? "head" : /cross/.test(h.wind) ? "cross" : "";
+    const rows = [
+      ["Along the segment", '<span class="pill ' + tone + '"></span>'],
+      ["Tailwind part", h.tailwindMps == null ? "–" : (h.tailwindMps >= 0 ? "+" : "−") + speed(Math.abs(h.tailwindMps)) + " " + unitLabel()],
+      ["Crosswind", speed(h.crosswindMps) + " " + unitLabel()],
+      ["Gusts", speed(h.gustMps) + " " + unitLabel()],
+      ["Rain chance", h.rainPct == null ? "–" : h.rainPct + " %" + (h.rainMm ? " · " + h.rainMm + " mm" : "")],
+      ["Light", h.isDay == null ? "–" : h.isDay ? "Daylight" : "Dark"],
+    ];
+    facts.innerHTML = rows.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>").join("");
+    facts.querySelector(".pill").textContent = h.wind;
+  }
+
+  // ---------- 48-hour strip ----------
+  function renderStrip(s) {
+    const svg = $("strip");
+    svg.replaceChildren();
+    const W = 980, left = 10, col = (W - 2 * left) / 48, mid = 78, amp = 52;
+    const ds = s.hours.map((h) => h.deltaS);
+    const max = Math.max(0.5, ...ds.filter((d) => d != null).map(Math.abs));
+    s.hours.forEach((h, i) => { if (h.isDay === false) svgEl("rect", { x: left + i * col, y: 18, width: col + 0.5, height: 120, fill: "var(--night)" }, svg); });
+    svgEl("line", { x1: left, x2: W - left, y1: mid, y2: mid, stroke: "rgba(148,163,184,.35)", "stroke-width": 1 }, svg);
+    // Rain chance as a dashed line over the bars.
+    const rain = s.hours.map((h, i) => h.rainPct == null ? null : [left + i * col + col / 2, 138 - (h.rainPct / 100) * 120]).filter(Boolean);
+    s.hours.forEach((h, i) => {
+      const x = left + i * col + 2;
+      if (h.deltaS == null) { svgEl("circle", { cx: x + col / 2 - 2, cy: mid, r: 1.5, fill: "var(--muted)" }, svg); return; }
+      const hgt = Math.max(1.5, (Math.abs(h.deltaS) / max) * amp);
+      svgEl("rect", { x, y: h.deltaS < 0 ? mid - hgt : mid, width: col - 4, height: hgt, rx: 2, fill: h.deltaS < 0 ? "var(--gain)" : "var(--loss)", opacity: i === hour ? 1 : 0.75 }, svg);
+    });
+    if (rain.length > 1) svgEl("polyline", { points: rain.map((p) => p.join(",")).join(" "), fill: "none", stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0.8 }, svg);
+    // Day and 6-hour labels in the dashboard's zone.
+    s.hours.forEach((h, i) => {
+      const hh = hourOf(h.at);
+      const x = left + i * col;
+      // The opening day label only when its midnight is at least four hours away.
+      if (hh === 0 || (i === 0 && hh <= 20)) {
+        svgEl("line", { x1: x, x2: x, y1: 14, y2: 142, stroke: "rgba(148,163,184,.3)", "stroke-width": 1 }, svg);
+        const t = svgEl("text", { x: x + 4, y: 11 }, svg);
+        t.textContent = fmtDay.format(new Date(h.at));
+      }
+      if (hh % 6 === 0) {
+        const t = svgEl("text", { x: x + col / 2, y: 158, "text-anchor": "middle" }, svg);
+        t.textContent = String(hh).padStart(2, "0");
+      }
+      const hit = svgEl("rect", { class: "hour-hit", x, y: 14, width: col, height: 130 }, svg);
+      hit.addEventListener("click", () => { hour = i; render(); });
+    });
+    svgEl("rect", { x: left + hour * col + 0.5, y: 15, width: col - 1, height: 127, rx: 3, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+    const b = best(s);
+    if (b >= 0) {
+      const bx = left + b * col + col / 2;
+      svgEl("path", { d: "M" + (bx - 5) + " 146 L" + (bx + 5) + " 146 L" + bx + " 140 Z", fill: "var(--data)" }, svg);
+    }
+    const slider = $("hour");
+    slider.value = String(hour);
+    const h = s.hours[hour];
+    slider.setAttribute("aria-valuetext", when(h.at) + ", " + deltaWords(h.deltaS));
+  }
+
+  // ---------- elevation ----------
+  function renderElevation(s) {
+    const panel = $("elev-panel");
+    if (!s.heightsM || s.heightsM.length !== s.points.length) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const svg = $("elev");
+    svg.replaceChildren($("elev-label"));
+    const r = Math.PI / 180;
+    const dist = [0];
+    for (let i = 1; i < s.points.length; i++) {
+      const [a, b] = [s.points[i - 1], s.points[i]];
+      const dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
+      const q = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+      dist.push(dist[i - 1] + 2 * 6371008.8 * Math.asin(Math.sqrt(q)));
+    }
+    const hs = s.heightsM, low = Math.min(...hs), high = Math.max(...hs);
+    const span = Math.max(10, high - low), base = low - (span - (high - low)) / 2;
+    const total = dist[dist.length - 1] || 1;
+    const pts = hs.map((v, i) => [(dist[i] / total) * 596 + 2, 84 - ((v - base) / span) * 76]);
+    svgEl("path", { class: "elev-fill", d: "M2 88 L" + pts.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join(" L") + " L598 88 Z" }, svg);
+    svgEl("polyline", { class: "elev-line", points: pts.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ") }, svg);
+    const ft = unit === "mph";
+    const f = (m) => ft ? Math.round(m * 3.28084) + " ft" : m.toFixed(1) + " m";
+    const net = hs[hs.length - 1] - hs[0];
+    $("elev-label").textContent = "Elevation profile: start " + f(hs[0]) + ", finish " + f(hs[hs.length - 1]) + ", lowest " + f(low) + ", highest " + f(high);
+    $("elev-caption").textContent = "Start " + f(hs[0]) + " · Finish " + f(hs[hs.length - 1]) + " · " + (Math.abs(net) < 0.05 ? "Level" : (net > 0 ? "Rises " : "Falls ") + f(Math.abs(net))) + ". Lowest " + f(low) + ", highest " + f(high) + ", as recorded on your ride. The estimates still treat it as flat.";
+  }
+
+  function render() {
+    const s = DATA.segments[seg];
+    const h = s.hours[hour];
+    $("seg-title").textContent = s.name;
+    const b = best(s);
+    $("seg-sub").textContent = (s.lengthM / 1000).toFixed(2) + " km · " + (b >= 0 ? "best at " + when(s.hours[b].at) + ", " + deltaWords(s.hours[b].deltaS) : "no forecast");
+    const strava = $("seg-strava");
+    const id = /^\d+$/.test(String(s.stravaSegmentId ?? "")) ? s.stravaSegmentId : null;
+    strava.hidden = !id;
+    if (id) { strava.href = "https://www.strava.com/segments/" + id; strava.setAttribute("aria-label", "View " + s.name + " on Strava"); }
+    else strava.removeAttribute("href");
+    for (const btn of document.querySelectorAll(".units button")) btn.setAttribute("aria-pressed", String(btn.dataset.unit === unit));
+    for (const btn of document.querySelectorAll(".board button")) btn.setAttribute("aria-pressed", String(btn.id === "seg-" + seg));
+    renderMap(s, h);
+    renderCockpit(s, h);
+    renderStrip(s);
+    renderElevation(s);
+  }
+
+  $("hour").addEventListener("input", (e) => { hour = Number(e.target.value); render(); });
+  for (const btn of document.querySelectorAll(".units button"))
+    btn.addEventListener("click", () => { unit = btn.dataset.unit; store.set("unit", unit); render(); });
+  renderBoard();
+  render();
+})();
+</script>
