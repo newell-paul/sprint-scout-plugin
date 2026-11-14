@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: refused-cut
+description: When the cut refuses because stretches tie, the skill asks the rider instead of picking a stretch.
+tags: [cut]

@@ -7,6 +7,8 @@ description: Build a SprintScout wind dashboard for the rider's own Strava segme
 
 `scout.mjs` in this skill's directory does the work. It holds SprintScout's own wind maths (`wind-v1`, `ride-effect-v1`), so the numbers match the planner. It needs only Node 20 or later. Run it as `node <this skill's directory>/scout.mjs`. In a plugin install, that is `${CLAUDE_PLUGIN_ROOT}/skills/wind-dashboard/scout.mjs`.
 
+Run every `node` command on its own: start the command with `node`, and don't chain it with `cd`, `&&`, `;` or pipes. That way the rider can allow just `node` commands, and nothing else needs shell access.
+
 ## Data rules
 
 - **Whose data:** only the connected athlete's own data, read through the Strava connector.
@@ -23,7 +25,7 @@ Do these before anything else. If one fails, stop, tell the rider what to fix, a
 
 - **Strava connector:** look for the Strava tools (`search_activities`, `get_activity_streams`), searching deferred tools if needed. If they are missing, ask the rider to connect Strava in claude.ai under Settings → Connectors, then try again.
 - **Strava subscription:** call the connector's `eligibility` tool. If the account is not eligible, say the connector needs a Strava subscription.
-- **Node:** run `node --version`. If it is missing or below 20, ask the rider to install Node 20 or later.
+- **Node:** run `node --version` as a command on its own. If it is missing or below 20, ask the rider to install Node 20 or later.
 
 ## Steps
 

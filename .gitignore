@@ -3,3 +3,4 @@ node_modules/
 *.streams.json
 dashboard*.html
 .DS_Store
+evals/results/
