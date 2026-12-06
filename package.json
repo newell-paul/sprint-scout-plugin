@@ -16,7 +16,7 @@
     "@turf/bearing": "7.4.0",
     "@turf/destination": "7.4.0",
     "@turf/distance": "7.4.0",
-    "@types/node": "24.10.1",
+    "@types/node": "26.6.11",
     "esbuild": "0.25.12",
     "typescript": "5.9.3",
     "zod": "4.6.7"
