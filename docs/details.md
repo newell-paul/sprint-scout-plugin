@@ -21,7 +21,7 @@ Installing doesn't check any of this. The skill checks when it runs: if the Stra
 
 ## Limits
 
-- Up to eight segments per dashboard.
+- Up to eight segments per dashboard, and 5,000 samples per ride when cutting a shape.
 - The forecast covers the next 48 hours. Ask Claude to refresh the dashboard for a newer one; the link stays the same.
 - The map comes from a shared public server and can take a minute per segment. If that server is busy, the dashboard is still built and that segment shows a plain grid instead of a map. Fetched maps are kept beside the segments file, so a rebuild fetches only the forecast and any map it lacks.
 
@@ -37,7 +37,7 @@ Installing doesn't check any of this. The skill checks when it runs: if the Stra
 ## Data
 
 - **Strava data:** stays in your Claude session, your scratch folder and the private artifact. The script refuses to write any output inside a git repository, and this repo holds no Strava data.
-- **What's sent out:** each segment's start coordinate goes to Open-Meteo, and the map area around each segment goes to the Overpass API (overpass-api.de). Claude tells you this and asks before the first build. Nothing else leaves your machine, and the dashboard page makes no network requests when it is viewed.
+- **What's sent out:** each segment's start coordinate goes to Open-Meteo, and the map area around each segment goes to the Overpass API (overpass-api.de). Claude tells you this and asks before the first build, and the script sends nothing unless Claude then runs it with `--consent`. Nothing else leaves your machine, and the dashboard page makes no network requests when it is viewed.
 - **Sharing:** the artifact is private until you share it. It shows where you ride, so think before you do.
 - **Estimates:** they're for a reference rider (40 km/h in still air) on a flat road, in steady wind. They show what the wind does, not a prediction of your time.
 
