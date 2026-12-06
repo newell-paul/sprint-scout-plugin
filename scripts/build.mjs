@@ -1,6 +1,3 @@
-// Bundles src/engine.ts with the vendored SprintScout analysis and application
-// packages into one dependency-free file the skill runs with plain Node, and
-// writes the licences of everything bundled next to it.
 import { build } from "esbuild";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

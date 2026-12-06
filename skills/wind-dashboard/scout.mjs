@@ -20680,7 +20680,7 @@ function segmentHours(points, hours, retrievedAt, rider) {
     };
   });
 }
-var USER_AGENT = "sprint-scout-plugin/0.1 (+https://github.com/newell-paul/sprint-scout-plugin)";
+var USER_AGENT = "sprint-scout-plugin/0.9 (+https://github.com/newell-paul/sprint-scout-plugin)";
 var OVERPASS = "https://overpass-api.de/api/interpreter";
 var M_PER_DEG_LAT = 110540;
 var M_PER_DEG_LON = 111320;
@@ -20891,10 +20891,14 @@ async function fetchMap(points, fetcher, pauseMs = 5e3) {
   if (!res.ok) throw new Error(`Overpass returned ${res.status}`);
   return shapeMap(await res.json(), area);
 }
-async function mapFor(seg, wanted, fetcher) {
+var mapKey = (points) => overpassQuery(mapArea(points));
+async function mapFor(seg, wanted, fetcher, cache) {
   if (!wanted) return { map: null, mapError: "not requested" };
   try {
-    return { map: await fetchMap(seg.points, fetcher), mapError: null };
+    const key = mapKey(seg.points);
+    const map2 = cache?.[key] ?? await fetchMap(seg.points, fetcher);
+    if (cache) cache[key] = map2;
+    return { map: map2, mapError: null };
   } catch (err) {
     return { map: null, mapError: err instanceof Error ? err.message : String(err) };
   }
@@ -20922,7 +20926,7 @@ async function buildData(input2) {
       lengthM: round(geometry.lengthM),
       retrievedAt: forecast.retrievedAt,
       hours: segmentHours(seg.points, forecast.hours, forecast.retrievedAt, rider),
-      ...await mapFor(seg, input2.map !== false, fetcher)
+      ...await mapFor(seg, input2.map !== false, fetcher, input2.mapCache)
     });
   }
   return {
@@ -20953,6 +20957,14 @@ var latLng = (s) => {
   if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`Bad coordinate: ${s}`);
   return [a, b];
 };
+var mapCachePath = (segmentsPath) => `${segmentsPath.replace(/\.json$/, "")}.maps.json`;
+function readMapCache(path) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return {};
+  }
+}
 function appendSegment(path, seg) {
   const list = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
   const next = [...list.filter((s) => s.name !== seg.name), seg];
@@ -21031,12 +21043,20 @@ async function main(argv) {
     if (!one("segments") || !one("out")) throw new Error("build needs --segments <file> and --out <file.html>");
     const segments = JSON.parse(readFileSync(one("segments"), "utf8"));
     const power = one("power");
+    const wantMap = one("no-map") !== "true";
+    const cachePath = mapCachePath(one("segments"));
+    const mapCache = readMapCache(cachePath);
     const data = await buildData({
       segments,
-      map: one("no-map") !== "true",
+      map: wantMap,
+      mapCache,
       ...one("tz") ? { timeZone: one("tz") } : {},
       ...power ? { rider: { powerW: Number(power), massKg: Number(one("mass") ?? 85), cdaM2: Number(one("cda") ?? 0.36) } } : {}
     });
+    if (wantMap && !insideGitRepo(cachePath)) {
+      const live = segments.map((s) => mapKey(s.points)).filter((k) => mapCache[k]);
+      writeFileSync(cachePath, JSON.stringify(Object.fromEntries(live.map((k) => [k, mapCache[k]]))));
+    }
     writeOutside(one("out"), renderHtml(data));
     const best = data.segments.map((s) => {
       const usable = s.hours.filter((h) => h.deltaS !== null);
@@ -21065,6 +21085,7 @@ export {
   joinRings,
   main,
   mapArea,
+  mapKey,
   overpassQuery,
   renderHtml,
   segmentHours,

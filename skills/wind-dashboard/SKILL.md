@@ -13,7 +13,7 @@ Run every `node` command on its own: start the command with `node`, and don't ch
 
 - **Whose data:** only the connected athlete's own data, read through the Strava connector.
 - **Where files go:**
-  - Streams, segment files and the page go in the session scratchpad.
+  - Streams, segment files, the map cache and the page go in the session scratchpad.
   - The script refuses any output path inside a git repository.
   - Delete the streams files when the page is built.
 - **What leaves the machine:** building the page sends each segment's start coordinate to Open-Meteo, and the map area around each segment to the Overpass API (overpass-api.de) for OpenStreetMap data. Say so once and get a yes before the first build. Send coordinates nowhere else.
@@ -64,11 +64,12 @@ Do these before anything else. If one fails, stop, tell the rider what to fix, a
 
    - Without rider inputs, the page uses SprintScout's reference rider: 40 km/h in still air on a flat road.
    - The map can take a minute per segment, because Overpass is a shared public server. If it is busy, the build still finishes: that segment's `map` in the output is the reason, and the page shows a plain grid there. Tell the rider, and offer to rebuild later. `--no-map` skips the map.
+   - Fetched maps are kept in `<segments file>.maps.json` beside the segments file, so a rebuild fetches only the forecast and any map it lacks. Delete that file to fetch the maps afresh.
    - Times show in this machine's time zone unless `--tz` is given.
 
 5. **Publish:**
    - Use the Artifact tool with `file_path` set to the dashboard, `icon: "wind"`, and a one-line description.
-   - The page already meets the artifact page contract: no network at view time, the data and map embedded, and the fonts from Google Fonts. Don't redesign it.
+   - The page already meets the artifact page contract: no network at view time, the data and map embedded, and system fonts only. Don't redesign it.
    - To refresh, rebuild from the same segments file and publish to the same `url`, so the link stays the same.
 
 6. **Report:**

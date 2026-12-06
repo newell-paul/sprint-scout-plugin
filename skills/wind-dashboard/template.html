@@ -1,11 +1,7 @@
 <title>SprintScout Wind Window</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400..700&display=swap">
 <style>
-/* SprintScout's Aero Stealth palette, one dark theme by design: the board on top,
-   then the chosen segment's map beside the ride cockpit, then the 48-hour strip. */
+/* SprintScout's Aero Stealth palette, one dark theme by design. */
 :root {
   --bg: #1e2a3a;
   --surface: #263345;
@@ -37,8 +33,8 @@
   --radius-lg: 16px;
   --radius-md: 12px;
   --radius-sm: 8px;
-  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-body: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -80,7 +76,6 @@ a { color: var(--data); text-underline-offset: 3px; }
 }
 .panel h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
-/* masthead */
 .mast { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
 .brand small { color: var(--muted); font-size: 13px; }
@@ -108,7 +103,6 @@ a { color: var(--data); text-underline-offset: 3px; }
 .units button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.6); }
 .retrieved { color: var(--muted); font-size: 12px; flex-basis: 100%; margin: 0; }
 
-/* board */
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; }
 .board-head p { margin: 0; color: var(--muted); font-size: 12px; }
 .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -138,7 +132,6 @@ a { color: var(--data); text-underline-offset: 3px; }
 .chip.flat { color: var(--muted); background: rgba(148, 163, 184, 0.12); }
 .spark { width: 100%; height: 30px; display: block; }
 
-/* detail */
 .headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
 .headline h2 { font-size: 20px; letter-spacing: -0.01em; text-transform: none; color: var(--ink); font-weight: 700; }
 .headline p { margin: 0; color: var(--muted); }
@@ -175,7 +168,6 @@ a { color: var(--data); text-underline-offset: 3px; }
 .pill.head { color: var(--loss); border-color: rgba(251, 146, 60, 0.5); }
 .pill.cross { color: var(--amber); border-color: rgba(251, 191, 36, 0.5); }
 
-/* timeline */
 .strip-wrap { overflow-x: auto; }
 #strip { display: block; width: 100%; min-width: 640px; height: auto; }
 #strip text { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
@@ -264,12 +256,12 @@ footer p { margin: 0; max-width: 90ch; }
       <h2 id="cockpit-title" style="grid-column: 1 / -1">Ride cockpit · <span id="cockpit-hour" class="mono"></span></h2>
       <div class="time-card" id="time-card"></div>
       <div class="instrument">
-        <svg id="dial" viewBox="0 0 220 170" role="img" aria-labelledby="dial-label"><title id="dial-label">Estimated speed</title></svg>
+        <svg id="dial" viewBox="0 0 220 180" role="img" aria-labelledby="dial-label"><title id="dial-label">Estimated speed</title></svg>
         <span class="readout" id="dial-readout"></span>
         <span class="caption" id="dial-caption"></span>
       </div>
       <div class="instrument">
-        <svg id="compass" viewBox="0 0 170 170" role="img" aria-labelledby="compass-label"><title id="compass-label">Wind direction</title></svg>
+        <svg id="compass" viewBox="0 0 220 180" role="img" aria-labelledby="compass-label"><title id="compass-label">Wind direction</title></svg>
         <span class="readout" id="compass-readout"></span>
         <span class="caption" id="compass-caption"></span>
       </div>
@@ -355,7 +347,6 @@ const DATA = /*__SCOUT_DATA__*/null;
   $("retrieved").textContent = "Forecast retrieved " + fmtStamp.format(new Date(DATA.segments[0].retrievedAt)) + " (" + tz + "). Times are in " + tz + ".";
   $("model-note").textContent = "Estimates use " + DATA.model + " for a " + (DATA.rider.reference ? "reference rider" : "rider") + " doing " + DATA.rider.calmSpeedKmh + " km/h in still air. They show what the wind does, not a prediction of your time.";
 
-  // ---------- board ----------
   function renderBoard() {
     const ol = $("board");
     ol.replaceChildren();
@@ -399,7 +390,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     return svg;
   }
 
-  // ---------- map ----------
   const lon2x = (lon, z) => ((lon + 180) / 360) * 2 ** z;
   const lat2y = (lat, z) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z; };
   function renderMap(s, h) {
@@ -416,7 +406,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     let minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const pad = Math.max(50, 0.22 * Math.max(maxX - minX, maxY - minY));
     minX -= pad; maxX += pad; minY -= pad; maxY += pad;
-    // Fit a 4:3 box around the route.
     let w = maxX - minX, hgt = maxY - minY;
     if (w / hgt < 4 / 3) { const nw = hgt * 4 / 3; minX -= (nw - w) / 2; w = nw; } else { const nh = w * 3 / 4; minY -= (nh - hgt) / 2; hgt = nh; }
     svg.setAttribute("viewBox", [minX, minY, w, hgt].map((n) => n.toFixed(1)).join(" "));
@@ -451,7 +440,7 @@ const DATA = /*__SCOUT_DATA__*/null;
       for (let x = Math.floor(minX / 64) * 64; x < maxX; x += 64) svgEl("line", { x1: x, x2: x, y1: minY, y2: minY + hgt }, grid);
       for (let y = Math.floor(minY / 64) * 64; y < minY + hgt; y += 64) svgEl("line", { x1: minX, x2: minX + w, y1: y, y2: y }, grid);
     }
-    // Wind streaks drift where the wind blows; their speed is illustrative.
+    // The streaks' speed is illustrative, not to scale.
     if (h && h.speedMps != null && h.fromDegrees != null) {
       const flow = ((h.fromDegrees + 180) * Math.PI) / 180;
       const vx = Math.sin(flow), vy = -Math.cos(flow);
@@ -473,7 +462,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     const line = px.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
     svgEl("polyline", { points: line, fill: "none", stroke: "var(--route)", "stroke-width": sw * 2.6, "stroke-opacity": 0.22, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
     svgEl("polyline", { points: line, fill: "none", stroke: "var(--route)", "stroke-width": sw, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-    // Chevrons at fixed gaps along the line, pointing start to finish.
     const gap = Math.min(w, hgt) / 7;
     let carry = gap / 2;
     for (let k = 1; k < px.length; k++) {
@@ -502,7 +490,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     return ((Math.atan2(y, x) / r) + 360) % 360;
   }
 
-  // ---------- cockpit ----------
   const polar = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
   const arc = (cx, cy, r, a0, a1) => {
     const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
@@ -529,7 +516,6 @@ const DATA = /*__SCOUT_DATA__*/null;
       '<span class="caption" style="margin:0">' + deltaWords(h.deltaS) + ' (' + dur(h.calmTimeS) + ')' +
       (h.lowS != null ? ' · likely ' + dur(h.lowS) + '–' + dur(h.highS) : '') + '</span>';
 
-    // Speed dial: 240° sweep around the still-air speed.
     const calm = s.lengthM / h.calmTimeS, est = s.lengthM / h.windTimeS;
     const lo = calm * 0.7, hi = calm * 1.3;
     const ang = (v) => 150 + 240 * Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
@@ -555,25 +541,24 @@ const DATA = /*__SCOUT_DATA__*/null;
     $("dial-readout").textContent = speed(est) + " " + unitLabel();
     $("dial-caption").textContent = "Still air " + speed(calm) + " " + unitLabel() + " (ring)";
 
-    // Compass: route direction in orange, wind arrow pointing where it blows.
-    const cx = 85, cy = 85, R = 62;
+    const cx = 110, cy = 100, R = 78;
     svgEl("circle", { cx, cy, r: R, fill: "rgba(15,23,42,.35)", stroke: "var(--border)", "stroke-width": 1.5 }, compass);
     for (let d = 0; d < 360; d += 30) {
       const [x0, y0] = polar(cx, cy, R - (d % 90 ? 4 : 8), d - 90), [x1, y1] = polar(cx, cy, R, d - 90);
       svgEl("line", { x1: x0, y1: y0, x2: x1, y2: y1, stroke: "var(--muted)", "stroke-width": d % 90 ? 1 : 1.6 }, compass);
     }
     [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(([l, d]) => {
-      const [x, y] = polar(cx, cy, R + 11, d - 90);
+      const [x, y] = polar(cx, cy, R - 17, d - 90);
       const t = svgEl("text", { x, y: y + 4, "text-anchor": "middle" }, compass);
       t.textContent = l;
     });
     const rb = bearing(s.points[0], s.points[s.points.length - 1]);
-    const [r0x, r0y] = polar(cx, cy, R - 14, rb + 90), [r1x, r1y] = polar(cx, cy, R - 14, rb - 90);
+    const [r0x, r0y] = polar(cx, cy, R - 28, rb + 90), [r1x, r1y] = polar(cx, cy, R - 28, rb - 90);
     svgEl("line", { x1: r0x, y1: r0y, x2: r1x, y2: r1y, stroke: "var(--route)", "stroke-width": 4, "stroke-linecap": "round", opacity: 0.85 }, compass);
     svgEl("circle", { cx: r1x, cy: r1y, r: 4, fill: "var(--route)" }, compass);
     if (h.fromDegrees != null) {
       const flow = h.fromDegrees + 180;
-      const [w0x, w0y] = polar(cx, cy, R - 22, flow + 90), [w1x, w1y] = polar(cx, cy, R - 22, flow - 90);
+      const [w0x, w0y] = polar(cx, cy, R - 36, flow + 90), [w1x, w1y] = polar(cx, cy, R - 36, flow - 90);
       svgEl("line", { x1: w0x, y1: w0y, x2: w1x, y2: w1y, stroke: "var(--wind)", "stroke-width": 3.5, "stroke-linecap": "round", "marker-end": "url(#compass-head)" }, compass);
       const defs = svgEl("defs", {}, compass);
       const m = svgEl("marker", { id: "compass-head", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto" }, defs);
@@ -597,7 +582,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     facts.querySelector(".pill").textContent = h.wind;
   }
 
-  // ---------- 48-hour strip ----------
   function renderStrip(s) {
     const svg = $("strip");
     svg.replaceChildren();
@@ -606,7 +590,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     const max = Math.max(0.5, ...ds.filter((d) => d != null).map(Math.abs));
     s.hours.forEach((h, i) => { if (h.isDay === false) svgEl("rect", { x: left + i * col, y: 18, width: col + 0.5, height: 120, fill: "var(--night)" }, svg); });
     svgEl("line", { x1: left, x2: W - left, y1: mid, y2: mid, stroke: "rgba(148,163,184,.35)", "stroke-width": 1 }, svg);
-    // Rain chance as a dashed line over the bars.
     const rain = s.hours.map((h, i) => h.rainPct == null ? null : [left + i * col + col / 2, 138 - (h.rainPct / 100) * 120]).filter(Boolean);
     s.hours.forEach((h, i) => {
       const x = left + i * col + 2;
@@ -615,11 +598,10 @@ const DATA = /*__SCOUT_DATA__*/null;
       svgEl("rect", { x, y: h.deltaS < 0 ? mid - hgt : mid, width: col - 4, height: hgt, rx: 2, fill: h.deltaS < 0 ? "var(--gain)" : "var(--loss)", opacity: i === hour ? 1 : 0.75 }, svg);
     });
     if (rain.length > 1) svgEl("polyline", { points: rain.map((p) => p.join(",")).join(" "), fill: "none", stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0.8 }, svg);
-    // Day and 6-hour labels in the dashboard's zone.
     s.hours.forEach((h, i) => {
       const hh = hourOf(h.at);
       const x = left + i * col;
-      // The opening day label only when its midnight is at least four hours away.
+      // Closer than four hours to midnight, the opening day label would collide with the next day's.
       if (hh === 0 || (i === 0 && hh <= 20)) {
         svgEl("line", { x1: x, x2: x, y1: 14, y2: 142, stroke: "rgba(148,163,184,.3)", "stroke-width": 1 }, svg);
         const t = svgEl("text", { x: x + 4, y: 11 }, svg);
@@ -644,7 +626,6 @@ const DATA = /*__SCOUT_DATA__*/null;
     slider.setAttribute("aria-valuetext", when(h.at) + ", " + deltaWords(h.deltaS));
   }
 
-  // ---------- elevation ----------
   function renderElevation(s) {
     const panel = $("elev-panel");
     if (!s.heightsM || s.heightsM.length !== s.points.length) { panel.hidden = true; return; }

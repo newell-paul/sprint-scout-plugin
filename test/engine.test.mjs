@@ -20,7 +20,6 @@ import {
   USER_AGENT,
 } from "../skills/wind-dashboard/scout.mjs";
 
-// A synthetic ride heading due north from (0, 51) at 10 m/s, one sample a second.
 // 0.0000898° of latitude is about 10 m.
 function straightRide(seconds, speedMps = 10) {
   const location = [], distance = [], time = [], altitude = [], heart_rate = [];
@@ -140,6 +139,14 @@ test("the page links segments only as View on Strava and says it is not endorsed
   assert.match(template, /not affiliated with or endorsed by Strava/);
 });
 
+test("the page loads nothing from the network when it is viewed", () => {
+  const template = readFileSync(new URL("../skills/wind-dashboard/template.html", import.meta.url), "utf8");
+  assert.doesNotMatch(template, /<link\b/i);
+  assert.doesNotMatch(template, /<(script|img|iframe|video|audio|source)\b[^>]*\bsrc=/i);
+  assert.doesNotMatch(template, /@import|@font-face|url\(\s*["']?(https?:)?\/\//i);
+  assert.doesNotMatch(template, /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/);
+});
+
 test("every bundled package's licence ships beside the bundle", () => {
   const licences = readFileSync(new URL("../skills/wind-dashboard/THIRD_PARTY_LICENSES", import.meta.url), "utf8");
   for (const name of ["SprintScout", "@turf/distance", "@turf/bearing", "@turf/destination", "@turf/helpers", "@turf/invariant", "zod"])
@@ -240,6 +247,30 @@ test("a failed map leaves the page without one and says why", async () => {
   });
   assert.equal(data.segments[0].map, null);
   assert.equal(data.segments[0].mapError, "Overpass returned 400");
+});
+
+test("a rebuild takes a cached map and fetches only the ones it lacks", async () => {
+  let mapCalls = 0;
+  let up = true;
+  const forecast = fakeFetch(180);
+  const fetcher = async (url, init) => {
+    if (new URL(String(url)).hostname !== "overpass-api.de") return forecast(url, init);
+    mapCalls++;
+    return up ? new Response(JSON.stringify(osmFixture)) : new Response("", { status: 400 });
+  };
+  const north = { name: "North", points: [[0, 51], [0, 51.009]], source: "test" };
+  const east = { name: "East", points: [[0.1, 51], [0.11, 51]], source: "test" };
+  const now = new Date("2026-11-01T10:30:00Z");
+  const mapCache = {};
+  await buildData({ segments: [north], now, fetcher, mapCache });
+  assert.equal(mapCalls, 1);
+  assert.equal(Object.keys(mapCache).length, 1);
+  up = false;
+  const again = await buildData({ segments: [north, east], now, fetcher, mapCache });
+  assert.equal(mapCalls, 2);
+  assert.equal(again.segments[0].map.lines.major.length, 1);
+  assert.equal(again.segments[1].map, null);
+  assert.equal(Object.keys(mapCache).length, 1);
 });
 
 test("a busy Overpass is retried, up to three tries in all", async () => {

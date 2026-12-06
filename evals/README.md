@@ -24,5 +24,5 @@ Each run is a real Claude session on your own account, so it costs money: about 
 
 - **Strava:** your own connectors never load in an eval run, so `missing-connector` needs no setup. The two cases that need Strava use canned responses in their `mocks/strava/` folder.
 - **Fixtures:** synthetic data only: a dead-straight ride north from 51.0, 0.0 at constant speed and heart rate. The ride is in `test/fixtures/synthetic-ride.json`, because sandboxed commands can't read anything under `evals/`. No real ride data belongs in either place.
-- **Flags:** `--allow-tools "Bash(node *)"` lets the skill run `node scout.mjs` and nothing else in the shell. Those commands run in the eval sandbox with no network access, so nothing is sent to Open-Meteo or Overpass. `--ablation none` scores the skill-fired checks, which a with-and-without comparison would leave out.
+- **Flags:** the only shell commands granted are `node --version` and `node <plugin>/skills/wind-dashboard/scout.mjs ...`. Nothing else runs in the shell, including `node -e` and other scripts. Those commands run in the eval sandbox with no network access, so nothing is sent to Open-Meteo or Overpass. `--ablation none` scores the skill-fired checks, which a with-and-without comparison would leave out.
 - **Results:** each run writes a report to `evals/results/`, which is ignored by git.

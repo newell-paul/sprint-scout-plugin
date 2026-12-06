@@ -23,7 +23,7 @@ Installing doesn't check any of this. The skill checks when it runs: if the Stra
 
 - Up to eight segments per dashboard.
 - The forecast covers the next 48 hours. Ask Claude to refresh the dashboard for a newer one; the link stays the same.
-- The map comes from a shared public server and can take a minute per segment. If that server is busy, the dashboard is still built and that segment shows a plain grid instead of a map.
+- The map comes from a shared public server and can take a minute per segment. If that server is busy, the dashboard is still built and that segment shows a plain grid instead of a map. Fetched maps are kept beside the segments file, so a rebuild fetches only the forecast and any map it lacks.
 
 ## How it works
 
@@ -37,7 +37,7 @@ Installing doesn't check any of this. The skill checks when it runs: if the Stra
 ## Data
 
 - **Strava data:** stays in your Claude session, your scratch folder and the private artifact. The script refuses to write any output inside a git repository, and this repo holds no Strava data.
-- **What's sent out:** each segment's start coordinate goes to Open-Meteo, and the map area around each segment goes to the Overpass API (overpass-api.de). Claude tells you this and asks before the first build. Nothing else leaves your machine.
+- **What's sent out:** each segment's start coordinate goes to Open-Meteo, and the map area around each segment goes to the Overpass API (overpass-api.de). Claude tells you this and asks before the first build. Nothing else leaves your machine, and the dashboard page makes no network requests when it is viewed.
 - **Sharing:** the artifact is private until you share it. It shows where you ride, so think before you do.
 - **Estimates:** they're for a reference rider (40 km/h in still air) on a flat road, in steady wind. They show what the wind does, not a prediction of your time.
 
@@ -58,7 +58,7 @@ The bundle is not minified, so it can be read and reviewed. CI runs the typechec
 
 The plugin has its own version, in `.claude-plugin/plugin.json` and `package.json`. It doesn't follow SprintScout's; [CHANGELOG.md](../CHANGELOG.md) records which SprintScout commit each release was built from.
 
-To report a security problem, see [SECURITY.md](../SECURITY.md).
+The full privacy policy is in [PRIVACY.md](../PRIVACY.md). To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 ## Credits
 

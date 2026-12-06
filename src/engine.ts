@@ -1,6 +1,5 @@
-// SprintScout wind dashboard engine. Bundled into skills/wind-dashboard/scout.mjs.
-// The wind maths is SprintScout's own (ride-effect-v1, wind-v1), imported from
-// the sprint-scout checkout at build time so the numbers match the planner.
+// The wind maths is SprintScout's own (ride-effect-v1, wind-v1), vendored so
+// the numbers match the planner.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +33,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const metres = (a: LonLat, b: LonLat) => distance(a, b, { units: "meters" });
 const round = (n: number, dp = 1) => Math.round(n * 10 ** dp) / 10 ** dp;
 
-// ---------- safety: never write rider data into a git repository ----------
+// Rider data must never land in a git repository, where it could be committed and pushed.
 
 export function insideGitRepo(path: string): boolean {
   let dir = dirname(resolve(path));
@@ -54,8 +53,6 @@ function writeOutside(path: string, body: string) {
   writeFileSync(path, body);
 }
 
-// ---------- cutting a segment out of Strava streams ----------
-
 export type Streams = {
   location: [number, number][]; // [lat, lng] as the Strava connector returns them
   distance?: number[];
@@ -63,7 +60,6 @@ export type Streams = {
   time?: number[];
   heart_rate?: number[];
 };
-/** One effort: the ride's streams and what Strava recorded for the effort. */
 export type Ride = { streams: Streams; distanceM: number; elapsedS: number; avgHr?: number };
 type Window = { start: number; finish: number; error: number };
 
@@ -72,8 +68,7 @@ function median(values: number[]) {
   return s.length ? s[Math.floor(s.length / 2)]! : 0;
 }
 
-// Windows whose recorded distance and time match the effort, within what the
-// stream's sampling can resolve.
+// The match can only be as tight as the stream's sampling resolves.
 export function effortWindows(ride: Ride): Window[] {
   const { distance: d, time: t } = ride.streams;
   if (!d || !t || d.length !== t.length)
@@ -85,7 +80,7 @@ export function effortWindows(ride: Ride): Window[] {
   const hr = ride.streams.heart_rate;
   const useHr = ride.avgHr !== undefined && hr !== undefined && hr.length === t.length;
   const tolHr = 3;
-  // Time-weighted mean heart rate over a window, as Strava averages an effort.
+  // Time-weighted, because that is how Strava averages an effort.
   const meanHr = (i: number, j: number) => {
     let sum = 0;
     for (let k = i + 1; k <= j; k++) sum += ((hr![k]! + hr![k - 1]!) / 2) * (t[k]! - t[k - 1]!);
@@ -163,8 +158,7 @@ function nearest(track: Streams, at: [number, number], toleranceM: number, from 
   return best;
 }
 
-// Anchors (start and finish, [lat, lng]) when known; otherwise the window that
-// every ride agrees on. Refuses rather than guesses.
+// Refuses rather than guesses: a wrong stretch would give the rider a forecast for the wrong road.
 export function cutSegment(
   rides: Ride[],
   anchors?: { start: [number, number]; finish: [number, number] },
@@ -240,8 +234,6 @@ export function cutSegment(
   return cutFrom(rides[0]!, 0, agreed[0]!, `agreed by ${rides.length} rides`);
 }
 
-// ---------- forecast and estimates ----------
-
 export type HourOut = {
   at: string;
   isDay: boolean | null;
@@ -296,20 +288,18 @@ export function segmentHours(points: LonLat[], hours: RouteWindHour[], retrieved
   });
 }
 
-// ---------- OpenStreetMap data, embedded so the page needs no network ----------
 // The map is drawn from OSM data (ODbL), fetched once through the Overpass API.
 // OSM's tile servers don't allow tiles to be stored for offline viewing; the data
 // licence does, with attribution.
 
-export const USER_AGENT = "sprint-scout-plugin/0.1 (+https://github.com/newell-paul/sprint-scout-plugin)";
+export const USER_AGENT = "sprint-scout-plugin/0.9 (+https://github.com/newell-paul/sprint-scout-plugin)";
 const OVERPASS = "https://overpass-api.de/api/interpreter";
 const M_PER_DEG_LAT = 110_540;
 const M_PER_DEG_LON = 111_320;
 
 export type MapArea = { bbox: [number, number, number, number]; detail: "full" | "major" };
 
-// The area around a segment, bigger than the page's view of it so the map
-// always reaches the edges. Long segments get major roads only.
+// Bigger than the page's view of the segment, so the map always reaches the edges.
 export function mapArea(points: LonLat[]): MapArea {
   const lons = points.map((p) => p[0]);
   const lats = points.map((p) => p[1]);
@@ -380,7 +370,7 @@ function areaClass(t: Record<string, string>): keyof MapData["areas"] | null {
 const toLine = (g: OsmGeom): Line => g.map((p) => [p.lon, p.lat]);
 const same = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
 
-// Multipolygon members are split ways; join them end to end into rings.
+// Multipolygon members arrive as split ways, which can't be filled until joined into rings.
 export function joinRings(parts: Line[]): Line[] {
   const left = parts.filter((p) => p.length > 1).map((p) => [...p]);
   const rings: Line[] = [];
@@ -404,7 +394,6 @@ export function joinRings(parts: Line[]): Line[] {
 type Box = [number, number, number, number];
 const inside = (p: LonLat, [w, s, e, n]: Box) => p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n;
 
-// Liang–Barsky: the part of a→b inside the box, or null.
 function clipSegment(a: LonLat, b: LonLat, [w, s, e, n]: Box): [LonLat, LonLat] | null {
   const dx = b[0] - a[0], dy = b[1] - a[1];
   let t0 = 0, t1 = 1;
@@ -431,7 +420,6 @@ export function clipLine(line: Line, box: Box): Line[] {
   return runs;
 }
 
-// Sutherland–Hodgman against each edge of the box.
 export function clipRing(ring: Line, [w, s, e, n]: Box): Line {
   const edges: [(p: LonLat) => boolean, (a: LonLat, b: LonLat) => LonLat][] = [
     [(p) => p[0] >= w, (a, b) => [w, a[1] + ((b[1] - a[1]) * (w - a[0])) / (b[0] - a[0])]],
@@ -453,7 +441,7 @@ export function clipRing(ring: Line, [w, s, e, n]: Box): Line {
   return out;
 }
 
-// Douglas–Peucker, with longitude scaled so the tolerance is the same both ways.
+// Longitude is scaled so the tolerance is the same both ways.
 export function simplify(line: Line, tolDeg: number, kx: number): Line {
   if (line.length < 3) return line;
   const keep = new Uint8Array(line.length);
@@ -535,22 +523,28 @@ export async function fetchMap(points: LonLat[], fetcher: typeof fetch, pauseMs 
   return shapeMap((await res!.json()) as { elements: OsmElement[] }, area);
 }
 
-// ---------- build ----------
+// The query holds the area and the detail, so a re-cut segment misses the cache.
+export const mapKey = (points: LonLat[]) => overpassQuery(mapArea(points));
+export type MapCache = Record<string, MapData>;
 
 export type BuildInput = {
   segments: Segment[];
   rider?: { powerW: number; massKg: number; cdaM2: number };
   map?: boolean;
+  mapCache?: MapCache;
   timeZone?: string;
   now?: Date;
   fetcher?: typeof fetch;
 };
 
-// A map that can't be fetched leaves the page with a plain grid, and says why.
-async function mapFor(seg: Segment, wanted: boolean, fetcher: typeof fetch) {
+// A failed map fetch must not fail the build; the page falls back to a plain grid.
+async function mapFor(seg: Segment, wanted: boolean, fetcher: typeof fetch, cache?: MapCache) {
   if (!wanted) return { map: null, mapError: "not requested" };
   try {
-    return { map: await fetchMap(seg.points, fetcher), mapError: null };
+    const key = mapKey(seg.points);
+    const map = cache?.[key] ?? (await fetchMap(seg.points, fetcher));
+    if (cache) cache[key] = map;
+    return { map, mapError: null };
   } catch (err) {
     return { map: null, mapError: err instanceof Error ? err.message : String(err) };
   }
@@ -579,7 +573,7 @@ export async function buildData(input: BuildInput) {
       lengthM: round(geometry.lengthM),
       retrievedAt: forecast.retrievedAt,
       hours: segmentHours(seg.points, forecast.hours, forecast.retrievedAt, rider),
-      ...(await mapFor(seg, input.map !== false, fetcher)),
+      ...(await mapFor(seg, input.map !== false, fetcher, input.mapCache)),
     });
   }
   return {
@@ -597,8 +591,6 @@ export function renderHtml(data: unknown, template = readFileSync(join(here, "te
   return template.replace("/*__SCOUT_DATA__*/null", () => json);
 }
 
-// ---------- CLI ----------
-
 function args(argv: string[]) {
   const o: Record<string, string[]> = {};
   for (let i = 0; i < argv.length; i++) {
@@ -614,6 +606,16 @@ const latLng = (s: string): [number, number] => {
   if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error(`Bad coordinate: ${s}`);
   return [a!, b!];
 };
+
+const mapCachePath = (segmentsPath: string) => `${segmentsPath.replace(/\.json$/, "")}.maps.json`;
+
+function readMapCache(path: string): MapCache {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as MapCache;
+  } catch {
+    return {};
+  }
+}
 
 function appendSegment(path: string, seg: Segment) {
   const list: Segment[] = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
@@ -703,14 +705,23 @@ export async function main(argv: string[]) {
     if (!one("segments") || !one("out")) throw new Error("build needs --segments <file> and --out <file.html>");
     const segments = JSON.parse(readFileSync(one("segments")!, "utf8")) as Segment[];
     const power = one("power");
+    const wantMap = one("no-map") !== "true";
+    const cachePath = mapCachePath(one("segments")!);
+    const mapCache = readMapCache(cachePath);
     const data = await buildData({
       segments,
-      map: one("no-map") !== "true",
+      map: wantMap,
+      mapCache,
       ...(one("tz") ? { timeZone: one("tz")! } : {}),
       ...(power
         ? { rider: { powerW: Number(power), massKg: Number(one("mass") ?? 85), cdaM2: Number(one("cda") ?? 0.36) } }
         : {}),
     });
+    // The cache shows where the rider rides, so it stays out of repos like the page does.
+    if (wantMap && !insideGitRepo(cachePath)) {
+      const live = segments.map((s) => mapKey(s.points)).filter((k) => mapCache[k]);
+      writeFileSync(cachePath, JSON.stringify(Object.fromEntries(live.map((k) => [k, mapCache[k]]))));
+    }
     writeOutside(one("out")!, renderHtml(data));
     const best = data.segments.map((s) => {
       const usable = s.hours.filter((h) => h.deltaS !== null);

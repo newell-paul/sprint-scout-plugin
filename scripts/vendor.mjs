@@ -1,5 +1,4 @@
-// Copies the SprintScout source files the bundle needs into vendor/sprint-scout,
-// so the plugin builds without a sibling checkout. Re-run after SprintScout changes.
+// Vendored so the plugin builds without a sibling SprintScout checkout.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
