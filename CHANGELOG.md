@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.1
+
+Fixes from a code review.
+
+- `build` needs `--consent` and sends nothing without it. Claude passes the flag only after the rider's yes.
+- The map request now has the same terms as the forecast request: no cookies, no referrer, no redirects, a size limit and a shape check on the answer.
+- The git-repository check follows symbolic links, and the map cache goes through it too.
+- The script enforces the limit of eight segments, and of 5,000 samples per ride in `cut`.
+- Segments are told apart by Strava id, so two with the same name no longer overwrite each other.
+
 ## 0.9.0
 
 First release.
