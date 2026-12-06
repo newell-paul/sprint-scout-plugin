@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A manual run scans the whole history; a push scans only its own commits.
+  workflow_dispatch:
 
 permissions:
   contents: read

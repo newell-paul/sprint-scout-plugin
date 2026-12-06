@@ -58,10 +58,11 @@ Do these before anything else. If one fails, stop, tell the rider what to fix, a
 4. **Build the page:**
 
    ```sh
-   node scout.mjs build --segments <scratch>/rider.segments.json --out <scratch>/dashboard.html \
+   node scout.mjs build --consent --segments <scratch>/rider.segments.json --out <scratch>/dashboard.html \
      [--power <W> --mass <kg> --cda <m²>] [--tz <IANA zone>]
    ```
 
+   - `--consent` records the rider's yes to what leaves the machine. Pass it only after they have said yes in this session; the script sends nothing without it. Never add it to get past the refusal.
    - Without rider inputs, the page uses SprintScout's reference rider: 40 km/h in still air on a flat road.
    - The map can take a minute per segment, because Overpass is a shared public server. If it is busy, the build still finishes: that segment's `map` in the output is the reason, and the page shows a plain grid there. Tell the rider, and offer to rebuild later. `--no-map` skips the map.
    - Fetched maps are kept in `<segments file>.maps.json` beside the segments file, so a rebuild fetches only the forecast and any map it lacks. Delete that file to fetch the maps afresh.
