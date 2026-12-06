@@ -1,7 +1,7 @@
 // Tests run against the built bundle, the file the skill actually runs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -9,6 +9,10 @@ import {
   cutSegment,
   effortWindows,
   insideGitRepo,
+  MAX_SAMPLES,
+  MAX_SEGMENTS,
+  upsertSegment,
+  writeOutside,
   clipLine,
   clipRing,
   fetchMap,
@@ -97,7 +101,8 @@ const fakeFetch = (fromDegrees) => async (url) => {
 
 test("a wind from behind makes the northbound segment faster every hour", async () => {
   const data = await buildData({
-    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "test" }],
+    consent: true,
+    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "gpx" }],
     map: false,
     now: new Date("2026-11-01T10:30:00Z"),
     fetcher: fakeFetch(180),
@@ -112,7 +117,8 @@ test("a wind from behind makes the northbound segment faster every hour", async 
 
 test("a headwind makes it slower", async () => {
   const data = await buildData({
-    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "test" }],
+    consent: true,
+    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "gpx" }],
     map: false,
     now: new Date("2026-11-01T10:30:00Z"),
     fetcher: fakeFetch(0),
@@ -225,7 +231,8 @@ test("the build fetches the map from Overpass with an identifying User-Agent", a
     return new Response(JSON.stringify(osmFixture));
   };
   const data = await buildData({
-    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "test" }],
+    consent: true,
+    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "gpx" }],
     now: new Date("2026-11-01T10:30:00Z"),
     fetcher,
   });
@@ -241,7 +248,8 @@ test("a failed map leaves the page without one and says why", async () => {
   const fetcher = async (url, init) =>
     new URL(String(url)).hostname === "overpass-api.de" ? new Response("busy", { status: 400 }) : forecast(url, init);
   const data = await buildData({
-    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "test" }],
+    consent: true,
+    segments: [{ name: "North", points: [[0, 51], [0, 51.009]], source: "gpx" }],
     now: new Date("2026-11-01T10:30:00Z"),
     fetcher,
   });
@@ -258,15 +266,15 @@ test("a rebuild takes a cached map and fetches only the ones it lacks", async ()
     mapCalls++;
     return up ? new Response(JSON.stringify(osmFixture)) : new Response("", { status: 400 });
   };
-  const north = { name: "North", points: [[0, 51], [0, 51.009]], source: "test" };
-  const east = { name: "East", points: [[0.1, 51], [0.11, 51]], source: "test" };
+  const north = { name: "North", points: [[0, 51], [0, 51.009]], source: "gpx" };
+  const east = { name: "East", points: [[0.1, 51], [0.11, 51]], source: "gpx" };
   const now = new Date("2026-11-01T10:30:00Z");
   const mapCache = {};
-  await buildData({ segments: [north], now, fetcher, mapCache });
+  await buildData({ consent: true, segments: [north], now, fetcher, mapCache });
   assert.equal(mapCalls, 1);
   assert.equal(Object.keys(mapCache).length, 1);
   up = false;
-  const again = await buildData({ segments: [north, east], now, fetcher, mapCache });
+  const again = await buildData({ consent: true, segments: [north, east], now, fetcher, mapCache });
   assert.equal(mapCalls, 2);
   assert.equal(again.segments[0].map.lines.major.length, 1);
   assert.equal(again.segments[1].map, null);
@@ -283,4 +291,78 @@ test("a busy Overpass is retried, up to three tries in all", async () => {
   const down = async () => (++calls, new Response("", { status: 502 }));
   await assert.rejects(fetchMap([[0, 51], [0, 51.009]], down, 1), /Overpass returned 502/);
   assert.equal(calls, 3);
+});
+
+const gpxSeg = (name, lon = 0) => ({ name, points: [[lon, 51], [lon, 51.009]], source: "gpx" });
+
+test("a build without the rider's consent sends nothing", async () => {
+  let calls = 0;
+  const fetcher = async () => (calls++, new Response("{}"));
+  for (const consent of [undefined, false, "true"])
+    await assert.rejects(buildData({ consent, segments: [gpxSeg("North")], fetcher }), /needs --consent/);
+  assert.equal(calls, 0);
+});
+
+test("a shape the script did not cut is refused before any request", async () => {
+  let calls = 0;
+  const fetcher = async () => (calls++, new Response("{}"));
+  await assert.rejects(
+    buildData({ consent: true, segments: [{ ...gpxSeg("North"), source: "elsewhere" }], fetcher }),
+    /must come from this script/,
+  );
+  assert.equal(calls, 0);
+});
+
+test("more than eight segments are refused before any request", async () => {
+  let calls = 0;
+  const fetcher = async () => (calls++, new Response("{}"));
+  const segments = Array.from({ length: MAX_SEGMENTS + 1 }, (_, i) => gpxSeg(`S${i}`, i / 100));
+  await assert.rejects(buildData({ consent: true, segments, fetcher }), /up to 8 segments/);
+  await assert.rejects(buildData({ consent: true, segments: [], fetcher }), /no segments/);
+  assert.equal(calls, 0);
+});
+
+test("the map request sends no cookies or referrer and follows no redirect", async () => {
+  let init;
+  await fetchMap([[0, 51], [0, 51.009]], async (_url, i) => ((init = i), new Response(JSON.stringify(osmFixture))), 1);
+  assert.equal(init.redirect, "error");
+  assert.equal(init.credentials, "omit");
+  assert.equal(init.referrerPolicy, "no-referrer");
+});
+
+test("an oversized or misshapen map response is refused", async () => {
+  const line = [[0, 51], [0, 51.009]];
+  const big = async () => new Response(JSON.stringify(osmFixture));
+  await assert.rejects(fetchMap(line, big, 1, 10), /too much data/);
+  for (const body of ["{}", '{"elements":{}}', '{"elements":[null]}', "[]"])
+    await assert.rejects(fetchMap(line, async () => new Response(body), 1), /unexpected shape/);
+});
+
+test("a link into a git repository is refused by the write itself", () => {
+  const repo = mkdtempSync(join(tmpdir(), "scout-repo-"));
+  mkdirSync(join(repo, ".git"));
+  const scratch = mkdtempSync(join(tmpdir(), "scout-scratch-"));
+  symlinkSync(repo, join(scratch, "linked"));
+  symlinkSync(join(repo, "later.html"), join(scratch, "dangling.html"));
+  assert.throws(() => writeOutside(join(scratch, "linked", "out.html"), "x"), /Refusing to write/);
+  assert.throws(() => writeOutside(join(scratch, "dangling.html"), "x"), /Refusing to write/);
+  assert.equal(existsSync(join(repo, "out.html")), false);
+  assert.equal(existsSync(join(repo, "later.html")), false);
+  writeOutside(join(scratch, "out.html"), "x");
+  assert.equal(readFileSync(join(scratch, "out.html"), "utf8"), "x");
+});
+
+test("a ride with too many samples is refused", () => {
+  const n = MAX_SAMPLES + 1;
+  const streams = { location: [], distance: Array.from({ length: n }, (_, i) => i), time: Array.from({ length: n }, (_, i) => i) };
+  assert.throws(() => effortWindows({ streams, distanceM: 100, elapsedS: 100 }), /resolution 400 or 800/);
+});
+
+test("segments are told apart by Strava id, then by name", () => {
+  const a = { ...gpxSeg("Hill"), stravaSegmentId: "1" };
+  const b = { ...gpxSeg("Hill"), stravaSegmentId: "2" };
+  assert.equal(upsertSegment([a], b).length, 2);
+  assert.deepEqual(upsertSegment([a, b], { ...a, name: "Hill, renamed" }).map((s) => s.name), ["Hill", "Hill, renamed"]);
+  assert.equal(upsertSegment([gpxSeg("Hill")], a).length, 1);
+  assert.equal(upsertSegment([a], gpxSeg("Other")).length, 2);
 });

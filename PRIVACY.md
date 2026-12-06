@@ -12,12 +12,12 @@ The sprint-scout plugin runs on your own machine, inside your Claude Code sessio
 ## Where that data goes
 
 - **Your Claude session.** Claude reads the Strava data to find and cut your segments, under [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy) and your connector's permissions.
-- **Your scratch folder.** Ride streams, segment shapes, the fetched map data and the built page are written to the session's scratch folder. The streams files are deleted when the page is built. The script refuses to write inside a git repository.
+- **Your scratch folder.** Ride streams, segment shapes, the fetched map data and the built page are written to the session's scratch folder. The streams files are deleted when the page is built. The script refuses to write inside a git repository, including through a symbolic link.
 - **A private Claude artifact.** The dashboard is published to your claude.ai account as a private artifact. It contains your segments' names, shapes and Strava segment ids, with the forecast and map data. Only you can see it until you share it. It shows where you ride.
 
 ## What is sent to third parties
 
-Claude tells you this and asks before the first build. If you say no, nothing is sent and no dashboard is built.
+Claude tells you this and asks before the first build. If you say no, nothing is sent and no dashboard is built. The script sends nothing unless it is run with `--consent`. Claude passes that flag for you, so your answer is carried by Claude following the skill's instructions, not by the script alone.
 
 - **[Open-Meteo](https://open-meteo.com/en/terms):** the start coordinate of each segment, to fetch its forecast.
 - **[Overpass API](https://overpass-api.de/)** (OpenStreetMap data): the map area around each segment, to fetch the roads, paths, water and woods drawn on the map.
