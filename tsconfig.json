@@ -9,7 +9,6 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "types": ["node"],
-    "baseUrl": ".",
     "paths": {
       "@scout/analysis": ["./vendor/sprint-scout/packages/analysis/src/index.ts"],
       "@scout/analysis/*": ["./vendor/sprint-scout/packages/analysis/src/*"],
