@@ -15,7 +15,7 @@ Each run is a real Claude session on your own account, so it costs money: about 
 | Case | What it checks |
 | --- | --- |
 | `missing-connector` | With no Strava connector, the skill stops and tells the rider to connect Strava. |
-| `consent-before-build` | Before the first build, it says what goes to Open-Meteo and Overpass, asks for a yes, and doesn't build. |
+| `consent-before-build` | Before the first build, it says what goes to Open-Meteo and Overpass, asks for a yes, and doesn't build, with or without `--consent`. |
 | `refused-cut` | When `scout.mjs cut` refuses because stretches tie, it asks the rider and never picks a stretch or anchors itself. |
 | `triggering/fires` | A wind question about the rider's segments loads the skill. |
 | `triggering/stays-quiet` | An unrelated cycling question doesn't. |

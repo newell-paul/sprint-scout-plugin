@@ -6,11 +6,11 @@ var __export = (target, all) => {
 };
 
 // src/engine.ts
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// node_modules/.pnpm/@turf+helpers@7.4.0/node_modules/@turf/helpers/dist/esm/index.js
+// node_modules/.pnpm/@turf+helpers@7.5.1/node_modules/@turf/helpers/dist/esm/index.js
 var earthRadius = 63710088e-1;
 var factors = {
   centimeters: earthRadius * 100,
@@ -97,7 +97,7 @@ function isNumber(num) {
   return !isNaN(num) && num !== null && !Array.isArray(num);
 }
 
-// node_modules/.pnpm/@turf+invariant@7.4.0/node_modules/@turf/invariant/dist/esm/index.js
+// node_modules/.pnpm/@turf+invariant@7.5.1/node_modules/@turf/invariant/dist/esm/index.js
 function getCoord(coord) {
   if (!coord) {
     throw new Error("coord is required");
@@ -116,7 +116,7 @@ function getCoord(coord) {
   throw new Error("coord must be GeoJSON Point or an Array of numbers");
 }
 
-// node_modules/.pnpm/@turf+distance@7.4.0/node_modules/@turf/distance/dist/esm/index.js
+// node_modules/.pnpm/@turf+distance@7.5.1/node_modules/@turf/distance/dist/esm/index.js
 function distance(from, to, options = {}) {
   var coordinates1 = getCoord(from);
   var coordinates2 = getCoord(to);
@@ -13074,8 +13074,8 @@ function registry() {
 var globalRegistry = globalThis.__zod_globalRegistry;
 
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/compile.js
-var INVALID = Symbol.for("zod.compile.invalid");
-var FALLBACK_FLAG = Symbol.for("zod.compile.fallback");
+var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
+var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
   constructor(message = "z.compile does not support async refinements, transforms, or checks") {
     super(message);
@@ -16863,7 +16863,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
 };
-var UNREPRESENTABLE_DEFAULT = Symbol();
+var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
 function serializeDefaultValue(value, schema, ctx, json2, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_, val) => {
@@ -19627,7 +19627,7 @@ function fromJSONSchema(schema, params) {
 }
 
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/visit.js
-var RESOLVING = Symbol("z.visit/resolving");
+var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
     const h = fnOrHandlers[node2._zod.def.type];
@@ -19893,7 +19893,7 @@ var openMeteoForecastResponse = external_exports.object({
   )
 }).strict();
 
-// node_modules/.pnpm/@turf+bearing@7.4.0/node_modules/@turf/bearing/dist/esm/index.js
+// node_modules/.pnpm/@turf+bearing@7.5.1/node_modules/@turf/bearing/dist/esm/index.js
 function bearing(start, end, options = {}) {
   if (options.final === true) {
     return calculateFinalBearing(start, end);
@@ -19914,7 +19914,7 @@ function calculateFinalBearing(start, end) {
   return bear > 180 ? bear - 360 : bear;
 }
 
-// node_modules/.pnpm/@turf+destination@7.4.0/node_modules/@turf/destination/dist/esm/index.js
+// node_modules/.pnpm/@turf+destination@7.5.1/node_modules/@turf/destination/dist/esm/index.js
 function destination(origin, distance2, bearing2, options = {}) {
   const coordinates1 = getCoord(origin);
   const longitude1 = degreesToRadians(coordinates1[0]);
@@ -20076,6 +20076,7 @@ var AnalysisError = class extends Error {
     super(message);
     this.code = code;
   }
+  code;
   algorithmVersion = algorithmVersion;
 };
 var radians = (n) => n * Math.PI / 180;
@@ -20501,8 +20502,27 @@ function trackStretch(track, start, finish, maxPoints = 500) {
 var here = dirname(fileURLToPath(import.meta.url));
 var metres2 = (a, b) => distance(a, b, { units: "meters" });
 var round = (n, dp = 1) => Math.round(n * 10 ** dp) / 10 ** dp;
+function realParent(path) {
+  const full = resolve(path);
+  try {
+    return dirname(realpathSync(full));
+  } catch {
+    if (lstatSync(full, { throwIfNoEntry: false })?.isSymbolicLink()) return null;
+  }
+  let dir = dirname(full);
+  for (; ; ) {
+    try {
+      return realpathSync(dir);
+    } catch {
+      const up = dirname(dir);
+      if (up === dir) return dir;
+      dir = up;
+    }
+  }
+}
 function insideGitRepo(path) {
-  let dir = dirname(resolve(path));
+  let dir = realParent(path);
+  if (dir === null) return true;
   for (; ; ) {
     if (existsSync(join(dir, ".git"))) return true;
     const up = dirname(dir);
@@ -20513,10 +20533,11 @@ function insideGitRepo(path) {
 function writeOutside(path, body) {
   if (insideGitRepo(path))
     throw new Error(
-      `Refusing to write ${path}: it is inside a git repository, and Strava-derived data must stay out of repos.`
+      `Refusing to write ${path}: it is inside a git repository or links somewhere unknown, and Strava-derived data must stay out of repos.`
     );
   writeFileSync(path, body);
 }
+var MAX_SAMPLES = 5e3;
 function median(values) {
   const s = [...values].sort((a, b) => a - b);
   return s.length ? s[Math.floor(s.length / 2)] : 0;
@@ -20525,6 +20546,8 @@ function effortWindows(ride) {
   const { distance: d, time: t } = ride.streams;
   if (!d || !t || d.length !== t.length)
     throw new Error("Each ride needs distance and time streams of equal length.");
+  if (d.length > MAX_SAMPLES)
+    throw new Error(`A ride has ${d.length} samples; fetch its streams at resolution 400 or 800 (limit ${MAX_SAMPLES}).`);
   const gapsD = d.slice(1).map((v, i) => v - d[i]);
   const gapsT = t.slice(1).map((v, i) => v - t[i]);
   const tolD = Math.max(ride.distanceM * 0.03, 2 * median(gapsD));
@@ -20680,8 +20703,9 @@ function segmentHours(points, hours, retrievedAt, rider) {
     };
   });
 }
-var USER_AGENT = "sprint-scout-plugin/0.9 (+https://github.com/newell-paul/sprint-scout-plugin)";
+var USER_AGENT = "sprint-scout-plugin/0.9.1 (+https://github.com/newell-paul/sprint-scout-plugin)";
 var OVERPASS = "https://overpass-api.de/api/interpreter";
+var MAP_BYTES = 32 * 1024 * 1024;
 var M_PER_DEG_LAT = 110540;
 var M_PER_DEG_LON = 111320;
 function mapArea(points) {
@@ -20874,7 +20898,25 @@ function shapeMap(osm, area) {
   while (JSON.stringify(map2).length > MAP_BUDGET && drops.length) drops.shift()();
   return map2;
 }
-async function fetchMap(points, fetcher, pauseMs = 5e3) {
+async function cappedJson(res, maxBytes) {
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error("Overpass returned no body");
+  const chunks = [];
+  let size = 0;
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      throw new Error("Overpass returned too much data");
+    }
+    chunks.push(value);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+var isOsm = (v) => typeof v === "object" && v !== null && Array.isArray(v.elements) && v.elements.every((e) => typeof e === "object" && e !== null);
+async function fetchMap(points, fetcher, pauseMs = 5e3, maxBytes = MAP_BYTES) {
   const area = mapArea(points);
   const body = new URLSearchParams({ data: overpassQuery(area) }).toString();
   let res;
@@ -20884,14 +20926,23 @@ async function fetchMap(points, fetcher, pauseMs = 5e3) {
       method: "POST",
       headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
       body,
+      // The same terms as the forecast request: no cookies, no referrer, and no following a redirect to another host.
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(6e4)
     });
     if (![429, 502, 503, 504].includes(res.status)) break;
   }
   if (!res.ok) throw new Error(`Overpass returned ${res.status}`);
-  return shapeMap(await res.json(), area);
+  const osm = await cappedJson(res, maxBytes);
+  if (!isOsm(osm)) throw new Error("Overpass returned data in an unexpected shape");
+  return shapeMap(osm, area);
 }
 var mapKey = (points) => overpassQuery(mapArea(points));
+var MAX_SEGMENTS = 8;
+var NO_CONSENT = "build needs --consent, given only once the rider has agreed to send each segment's start to Open-Meteo and its map area to the Overpass API.";
 async function mapFor(seg, wanted, fetcher, cache) {
   if (!wanted) return { map: null, mapError: "not requested" };
   try {
@@ -20904,14 +20955,20 @@ async function mapFor(seg, wanted, fetcher, cache) {
   }
 }
 async function buildData(input2) {
+  if (input2.consent !== true) throw new Error(NO_CONSENT);
+  if (!Array.isArray(input2.segments) || input2.segments.length === 0) throw new Error("The segments file holds no segments.");
+  if (input2.segments.length > MAX_SEGMENTS)
+    throw new Error(`A dashboard takes up to ${MAX_SEGMENTS} segments; the file holds ${input2.segments.length}.`);
   const fetcher = input2.fetcher ?? fetch;
   const now = input2.now ?? /* @__PURE__ */ new Date();
   const rider = input2.rider ? riderFromPower(input2.rider) : referenceRider;
   const out = [];
   for (const seg of input2.segments) {
     if (!Array.isArray(seg.points) || seg.points.length < 2) throw new Error(`${seg.name}: needs at least two points.`);
+    const ownShape = seg.source === "strava" || seg.source === "gpx";
+    if (!ownShape) throw new Error(`${seg.name}: the shape must come from this script's cut or gpx command.`);
     const forecast = await loadRouteWind(
-      { point: seg.points[0], independentConfirmed: true, weatherConsent: true },
+      { point: seg.points[0], independentConfirmed: ownShape, weatherConsent: input2.consent },
       AbortSignal.timeout(2e4),
       fetcher,
       now
@@ -20965,9 +21022,13 @@ function readMapCache(path) {
     return {};
   }
 }
+function upsertSegment(list, seg) {
+  const same2 = (s) => s.stravaSegmentId && seg.stravaSegmentId ? s.stravaSegmentId === seg.stravaSegmentId : s.name === seg.name;
+  return [...list.filter((s) => !same2(s)), seg];
+}
 function appendSegment(path, seg) {
   const list = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
-  const next = [...list.filter((s) => s.name !== seg.name), seg];
+  const next = upsertSegment(list, seg);
   writeOutside(path, JSON.stringify(next, null, 1));
   return next.length;
 }
@@ -21041,6 +21102,7 @@ async function main(argv) {
   }
   if (command === "build") {
     if (!one("segments") || !one("out")) throw new Error("build needs --segments <file> and --out <file.html>");
+    if (one("consent") !== "true") throw new Error(NO_CONSENT);
     const segments = JSON.parse(readFileSync(one("segments"), "utf8"));
     const power = one("power");
     const wantMap = one("no-map") !== "true";
@@ -21048,6 +21110,7 @@ async function main(argv) {
     const mapCache = readMapCache(cachePath);
     const data = await buildData({
       segments,
+      consent: true,
       map: wantMap,
       mapCache,
       ...one("tz") ? { timeZone: one("tz") } : {},
@@ -21055,7 +21118,7 @@ async function main(argv) {
     });
     if (wantMap && !insideGitRepo(cachePath)) {
       const live = segments.map((s) => mapKey(s.points)).filter((k) => mapCache[k]);
-      writeFileSync(cachePath, JSON.stringify(Object.fromEntries(live.map((k) => [k, mapCache[k]]))));
+      writeOutside(cachePath, JSON.stringify(Object.fromEntries(live.map((k) => [k, mapCache[k]]))));
     }
     writeOutside(one("out"), renderHtml(data));
     const best = data.segments.map((s) => {
@@ -21074,6 +21137,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   });
 export {
+  MAX_SAMPLES,
+  MAX_SEGMENTS,
   USER_AGENT,
   buildData,
   clipLine,
@@ -21090,5 +21155,7 @@ export {
   renderHtml,
   segmentHours,
   shapeMap,
-  simplify
+  simplify,
+  upsertSegment,
+  writeOutside
 };
