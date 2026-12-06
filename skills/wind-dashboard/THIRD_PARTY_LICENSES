@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------
-@turf/bearing@7.4.0 (MIT)
+@turf/bearing@7.5.1 (MIT)
 https://github.com/Turfjs/turf
 ------------------------------------------------------------------------
 
@@ -54,7 +54,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
-@turf/destination@7.4.0 (MIT)
+@turf/destination@7.5.1 (MIT)
 https://github.com/Turfjs/turf
 ------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
-@turf/distance@7.4.0 (MIT)
+@turf/distance@7.5.1 (MIT)
 https://github.com/Turfjs/turf
 ------------------------------------------------------------------------
 
@@ -106,7 +106,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
-@turf/helpers@7.4.0 (MIT)
+@turf/helpers@7.5.1 (MIT)
 https://github.com/Turfjs/turf
 ------------------------------------------------------------------------
 
@@ -132,7 +132,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
-@turf/invariant@7.4.0 (MIT)
+@turf/invariant@7.5.1 (MIT)
 https://github.com/Turfjs/turf
 ------------------------------------------------------------------------
 
