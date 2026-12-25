@@ -54,7 +54,7 @@ pnpm vendor       # refresh vendor/ from ../sprint-scout, or SPRINT_SCOUT=<path>
 pnpm evals        # skill behaviour evals; costs money, see evals/README.md
 ```
 
-The bundle is not minified, so it can be read and reviewed. CI runs the typecheck and tests, then rebuilds and fails if the committed bundle differs from the source.
+The bundle is not minified, so it can be read and reviewed. CI runs the typecheck and tests, then rebuilds and fails if the committed bundle differs from the source. Dependabot doesn't rebuild the bundle, so on its pull requests a second workflow rebuilds it, commits it to the branch and starts CI on that commit.
 
 The plugin has its own version, in `.claude-plugin/plugin.json` and `package.json`. It doesn't follow SprintScout's; [CHANGELOG.md](../CHANGELOG.md) records which SprintScout commit each release was built from.
 

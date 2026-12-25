@@ -1,0 +1,92 @@
+name: Rebuild bundle for Dependabot
+
+on:
+  pull_request:
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+
+permissions: {}
+
+concurrency:
+  group: dependabot-rebuild-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The updated dependencies run here, so this job gets no write access.
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The branch itself, not its merge with main: that is what the
+          # commit lands on and what the CI run below checks.
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - id: diff
+        run: |
+          if git diff --quiet -- skills/wind-dashboard/scout.mjs skills/wind-dashboard/THIRD_PARTY_LICENSES; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundle
+          path: |
+            skills/wind-dashboard/scout.mjs
+            skills/wind-dashboard/THIRD_PARTY_LICENSES
+          retention-days: 1
+
+  commit:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Runs no dependency code: it only commits the two files built above.
+    permissions:
+      contents: write
+      actions: write
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundle
+          path: ${{ runner.temp }}/bundle
+      - name: Commit the rebuilt bundle
+        run: |
+          cp "$RUNNER_TEMP/bundle/scout.mjs" skills/wind-dashboard/scout.mjs
+          cp "$RUNNER_TEMP/bundle/THIRD_PARTY_LICENSES" skills/wind-dashboard/THIRD_PARTY_LICENSES
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills/wind-dashboard/scout.mjs skills/wind-dashboard/THIRD_PARTY_LICENSES
+          git commit -m "Rebuild the bundle for the updated dependencies"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+      # A push made with the workflow token starts no workflows, so CI is
+      # started by hand to give the new commit its required check.
+      - name: Run CI on the new commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$HEAD_REF"
